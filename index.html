@@ -84,7 +84,8 @@ aside{background:var(--panel);border:1px solid #3b3750;border-radius:16px;paddin
 #invite .caption{margin-bottom:0}
 #code{color:#ffe3a7;text-decoration:none;font:700 30px/1.5 var(--mono);letter-spacing:1.9px;cursor:copy}
 #copy{margin-top:8px;font-size:16px}
-#manual{font:500 14px "Space Grotesk";text-transform:none;letter-spacing:0;padding:9px;margin-top:12px}
+#copyGuide{display:block;font-size:14px;margin:17px auto 0;color:var(--mint)}
+#manual{width:100%;background:#141323;border:1px solid #4d4866;border-radius:9px;color:var(--ink);font:500 14px "Space Grotesk";padding:9px;margin-top:12px}
 #guestKeys>div:not(.caption){justify-content:space-between;margin-top:7px;font-size:14px}
 kbd{color:#ffe2af;font:700 13px var(--mono)}
 #signals{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;font-size:11px;letter-spacing:.8px;color:var(--faint)}
@@ -96,6 +97,23 @@ kbd{color:#ffe2af;font:700 13px var(--mono)}
 #latency{color:var(--mint)}
 #exit{font-size:14px;margin-top:24px;align-self:center}
 #saved{font-size:13px}
+#netMode{font:700 12px var(--mono);color:#fdda9c;margin:5px 0 2px}
+#netMode[data-mode="rollback"]{color:var(--mint)}
+#switch{font-size:13px;margin-top:14px}
+#drop{margin:20px 0 0;padding:16px;background:#191829;border:1px dashed #605a7a;border-radius:12px}
+#drop.drag{border-color:var(--mint);background:#203a3e}
+#drop .caption{color:var(--mint);margin:0}
+#drop p{font-size:15px;line-height:1.38;margin-top:7px;overflow-wrap:anywhere}
+#drop p strong{color:var(--ink)}
+#drop button.primary{margin-top:14px;font-size:17px;padding:12px 9px}
+#change{margin-top:14px;font-size:13px;display:block;margin-inline:auto}
+#streamJoin{font-size:15px;display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:12px 16px}
+#streamJoin small{color:var(--faint);font-size:13px;font-weight:500}
+#front:has(#drop) #entry{padding:clamp(24px,3.3vw,44px)}
+#greeting{margin:12px 0 18px;font-size:16px}
+#hint{font-size:13px;line-height:1.38;margin-top:15px}
+#front:has(#drop) h1{font-size:clamp(36px,3.4vw,46px);margin-top:9px}
+#input{font-size:22px;padding:11px}
 dialog{width:min(550px,94vw);background:var(--panel);color:var(--ink);padding:32px;border:1px solid #504969;border-radius:20px}
 dialog::backdrop{background:#080612cc}
 .dismiss{position:absolute;right:18px;top:16px;font-size:24px;padding:0;width:36px;height:36px}
@@ -115,6 +133,11 @@ td:first-child{font-weight:bold}
   #code{font-size:26px}
 }
 @media(max-height:760px) and (min-width:761px){
+  #front:has(#drop) #entry{padding-block:23px}
+  #front:has(#drop) h1{font-size:36px}
+  #greeting{margin:6px 0 13px}
+  #drop{margin-top:14px;padding:12px 14px}
+  #hint{margin-top:10px}
   header{height:65px}
   main{padding-top:6px;padding-bottom:12px;min-height:calc(100dvh - 72px)}
   #entry{padding-block:28px} #art{min-height:420px}
@@ -153,14 +176,22 @@ td:first-child{font-weight:bold}
       <div id="entry">
         <div class="label player"><i></i> Player 2 · Guest</div>
         <h1>Join a game</h1>
-<p class="intro" id="greeting">Enter the code from Player 1 to take the second controller.</p>
+<p class="intro" id="greeting">Enter the room code from Player 1.</p>
 <form id="joinForm">
   <label for="input" class="caption">Room code</label>
   <input id="input" type="text" inputmode="text" spellcheck="false" autocomplete="off" autocapitalize="characters" required placeholder="XXXX-XXXX" maxlength="128">
-  <button id="join" class="primary">Join game <span>→</span></button>
+  <div id="drop">
+    <div class="caption" id="romLabel">Rollback · Lowest delay</div>
+    <p id="where">Keep <strong>Zombies Ate My Neighbors.zip</strong> in Downloads. Select it below or drop it here. No need to unzip it.</p>
+    <p id="picked" hidden></p>
+    <input id="file" type="file" hidden accept=".zip,.md,.bin,.gen" aria-label="Your US Genesis game">
+    <button id="join" class="primary">Choose ZIP &amp; join <span>→</span></button>
+    <button id="change" type="button" class="link" hidden>Choose another file</button>
+  </div>
+  <button id="streamJoin" type="button" class="secondary">Join by streaming <small>No ROM needed</small></button>
 </form>
 <button id="cancel" class="link minor" hidden>Cancel</button>
-<p class="note" id="hint">Use a keyboard or plug in a controller.</p>
+<p class="note" id="hint">US Genesis · ZIP, MD, BIN or GEN · File stays local</p>
 
         <p id="error" role="alert" hidden></p>
       </div>
@@ -170,7 +201,8 @@ td:first-child{font-weight:bold}
   <section id="play" hidden>
     <div id="screen">
       
-<video id="video" muted playsinline autoplay aria-label="Player 1’s game"></video>
+<canvas id="game" width="640" height="448" aria-label="Local Genesis screen" hidden></canvas>
+<video id="video" muted playsinline autoplay aria-label="Player 1’s game" hidden></video>
 
       <div id="badge" hidden></div>
       <div id="float"><button id="expand" class="quiet" title="Fullscreen (F)" aria-label="Toggle fullscreen">
@@ -179,6 +211,7 @@ td:first-child{font-weight:bold}
     </div>
     <aside>
       <div class="eyebrow">Player 2 · Guest</div>
+      <div id="netMode" hidden></div>
       <h2 id="state"></h2>
       <p id="detail" role="status"></p>
       
@@ -190,6 +223,7 @@ td:first-child{font-weight:bold}
   <div><span>Start / pause</span><kbd>Enter</kbd></div>
 </div>
 
+      <button id="switch" class="link minor" hidden>Switch to streaming</button>
       <div id="signals">
         <div><span id="padtext">Keyboard</span><span id="latency"></span></div>
         <div id="buttons"><b data-bit="64">←</b><b data-bit="16">↑</b><b data-bit="32">↓</b><b data-bit="128">→</b><b data-bit="2">A</b><b data-bit="1">B</b><b data-bit="256">C</b><b data-bit="8">Start</b></div>
@@ -218,7 +252,8 @@ td:first-child{font-weight:bold}
 <dialog id="info">
   <button class="dismiss quiet" aria-label="Close">×</button><h2>How it connects</h2>
   <p>Share the invite only with your Player 2. The link includes the room code. Anyone who has it can try to take the open seat. Closing the host ends the room.</p>
-  <p>VDO.Ninja introduces the browsers. WebRTC tries a direct connection and can use a relay for encrypted traffic if needed. The two players may see each other’s network addresses. You share game video, sound, controls and room status. No microphone or camera is needed.</p>
+  <p>Rollback runs the game on each computer. The browsers exchange controller inputs, sync checks and occasional progress checkpoints. Your game file stays on your computer. Player 2 downloads the emulator from jsDelivr or unpkg.</p>
+  <p>Streaming sends game video and sound from the host and returns Player 2’s controls. VDO.Ninja connects the browsers over WebRTC. An encrypted relay can help when direct connections fail. Players may see each other’s network addresses. No microphone or camera is needed.</p>
   <p>If the connection stalls, check that the host is online and try rejoining. A relay can add delay. A wired connection or turning off a VPN can help.</p>
   <details><summary>Software and font credits</summary><pre>VDO.Ninja SDK v1.6.2 © 2025–2026 Steve Seguin, MPL-2.0. The unmodified JavaScript source is embedded on this page.
 
@@ -884,6 +919,1312 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+fflate
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+# romdev-core-gpgx
+
+Genesis Plus GX - Sega Genesis / Master System / Game Gear emulator core (libretro), as WebAssembly.
+
+A binary package for [romdev](https://github.com/monteslu/romdev). It ships the
+prebuilt WebAssembly and JS glue, and the main `romdevtools` package loads it on
+demand. You normally install `romdevtools` (`npx romdevtools`), not this package
+directly.
+
+## Upstream and license
+
+Bundles: **Genesis Plus GX**, https://github.com/libretro/genesis-plus-gx.
+
+**License:** Genesis Plus GX license (non-commercial): free for non-commercial use; redistribution for profit is not permitted. See the upstream `LICENSE.txt`.
+
+This package redistributes the upstream source built to WebAssembly. The
+upstream version is pinned in `packages/romdevtools/scripts/versions.json` in the
+romdev repo, and the repo's `NOTICE` has the full third-party inventory.
+
+**Built by:** `packages/romdevtools/scripts/build-genesis-plus-gx.sh` with patch(es) `genesis-plus-gx-romdev-memory-regions.patch`. See
+[BUILD_MAP.md](https://github.com/monteslu/romdev/blob/main/packages/romdevtools/scripts/BUILD_MAP.md)
+for the recipe-to-package map.
+
+Unless otherwise explicitly stated, all code in Genesis Plus GX is released
+under the following license:
+
+Copyright (c) 1998-2003 Charles MacDonald
+Copyright (c) 2007-2026 Eke-Eke
+Some portions copyright Nicola Salmoria and the MAME team
+All rights reserved.
+
+Redistribution and use of this code or any derivative works are permitted
+provided that the following conditions are met:
+
+* Redistributions may not be sold, nor may they be used in a commercial
+product or activity.
+
+* Redistributions that are modified from the original source must include the
+complete source code, including the source code for all components used by a
+binary built from the modified sources. However, as a special exception, the
+source code distributed need not include anything that is normally distributed
+(in either source or binary form) with the major components (compiler, kernel,
+and so on) of the operating system on which the executable runs, unless that
+component itself accompanies the executable.
+
+* Redistributions must reproduce the above copyright notice, this list of
+conditions and the following disclaimer in the documentation and/or other
+materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------------------------------
+
+Nuked OPN2 core is distributed under the following license:
+
+/*
+ * Copyright (C) 2017-2022 Alexey Khokholov (Nuke.YKT)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+
+----------------------------------------------------------------------------------------
+
+TREMOR library is distributed under the following license:
+
+Copyright (c) 2002, Xiph.org Foundation
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the Xiph.org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+MINIMP3 library is distributed under the following license:
+
+CC0 1.0 Universal
+
+Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer
+exclusive Copyright and Related Rights (defined below) upon the creator and
+subsequent owner(s) (each and all, an "owner") of an original work of
+authorship and/or a database (each, a "Work").
+
+Certain owners wish to permanently relinquish those rights to a Work for the
+purpose of contributing to a commons of creative, cultural and scientific
+works ("Commons") that the public can reliably and without fear of later
+claims of infringement build upon, modify, incorporate in other works, reuse
+and redistribute as freely as possible in any form whatsoever and for any
+purposes, including without limitation commercial purposes. These owners may
+contribute to the Commons to promote the ideal of a free culture and the
+further production of creative, cultural and scientific works, or to gain
+reputation or greater distribution for their Work in part through the use and
+efforts of others.
+
+For these and/or other purposes and motivations, and without any expectation
+of additional consideration or compensation, the person associating CC0 with a
+Work (the "Affirmer"), to the extent that he or she is an owner of Copyright
+and Related Rights in the Work, voluntarily elects to apply CC0 to the Work
+and publicly distribute the Work under its terms, with knowledge of his or her
+Copyright and Related Rights in the Work and the meaning and intended legal
+effect of CC0 on those rights.
+
+1. Copyright and Related Rights. A Work made available under CC0 may be
+protected by copyright and related or neighboring rights ("Copyright and
+Related Rights"). Copyright and Related Rights include, but are not limited
+to, the following:
+
+  i. the right to reproduce, adapt, distribute, perform, display, communicate,
+  and translate a Work;
+
+  ii. moral rights retained by the original author(s) and/or performer(s);
+
+  iii. publicity and privacy rights pertaining to a person's image or likeness
+  depicted in a Work;
+
+  iv. rights protecting against unfair competition in regards to a Work,
+  subject to the limitations in paragraph 4(a), below;
+
+  v. rights protecting the extraction, dissemination, use and reuse of data in
+  a Work;
+
+  vi. database rights (such as those arising under Directive 96/9/EC of the
+  European Parliament and of the Council of 11 March 1996 on the legal
+  protection of databases, and under any national implementation thereof,
+  including any amended or successor version of such directive); and
+
+  vii. other similar, equivalent or corresponding rights throughout the world
+  based on applicable law or treaty, and any national implementations thereof.
+
+2. Waiver. To the greatest extent permitted by, but not in contravention of,
+applicable law, Affirmer hereby overtly, fully, permanently, irrevocably and
+unconditionally waives, abandons, and surrenders all of Affirmer's Copyright
+and Related Rights and associated claims and causes of action, whether now
+known or unknown (including existing as well as future claims and causes of
+action), in the Work (i) in all territories worldwide, (ii) for the maximum
+duration provided by applicable law or treaty (including future time
+extensions), (iii) in any current or future medium and for any number of
+copies, and (iv) for any purpose whatsoever, including without limitation
+commercial, advertising or promotional purposes (the "Waiver"). Affirmer makes
+the Waiver for the benefit of each member of the public at large and to the
+detriment of Affirmer's heirs and successors, fully intending that such Waiver
+shall not be subject to revocation, rescission, cancellation, termination, or
+any other legal or equitable action to disrupt the quiet enjoyment of the Work
+by the public as contemplated by Affirmer's express Statement of Purpose.
+
+3. Public License Fallback. Should any part of the Waiver for any reason be
+judged legally invalid or ineffective under applicable law, then the Waiver
+shall be preserved to the maximum extent permitted taking into account
+Affirmer's express Statement of Purpose. In addition, to the extent the Waiver
+is so judged Affirmer hereby grants to each affected person a royalty-free,
+non transferable, non sublicensable, non exclusive, irrevocable and
+unconditional license to exercise Affirmer's Copyright and Related Rights in
+the Work (i) in all territories worldwide, (ii) for the maximum duration
+provided by applicable law or treaty (including future time extensions), (iii)
+in any current or future medium and for any number of copies, and (iv) for any
+purpose whatsoever, including without limitation commercial, advertising or
+promotional purposes (the "License"). The License shall be deemed effective as
+of the date CC0 was applied by Affirmer to the Work. Should any part of the
+License for any reason be judged legally invalid or ineffective under
+applicable law, such partial invalidity or ineffectiveness shall not
+invalidate the remainder of the License, and in such case Affirmer hereby
+affirms that he or she will not (i) exercise any of his or her remaining
+Copyright and Related Rights in the Work or (ii) assert any associated claims
+and causes of action with respect to the Work, in either case contrary to
+Affirmer's express Statement of Purpose.
+
+4. Limitations and Disclaimers.
+
+  a. No trademark or patent rights held by Affirmer are waived, abandoned,
+  surrendered, licensed or otherwise affected by this document.
+
+  b. Affirmer offers the Work as-is and makes no representations or warranties
+  of any kind concerning the Work, express, implied, statutory or otherwise,
+  including without limitation warranties of title, merchantability, fitness
+  for a particular purpose, non infringement, or the absence of latent or
+  other defects, accuracy, or the present or absence of errors, whether or not
+  discoverable, all to the greatest extent permissible under applicable law.
+
+  c. Affirmer disclaims responsibility for clearing rights of other persons
+  that may apply to the Work or any use thereof, including without limitation
+  any person's Copyright and Related Rights in the Work. Further, Affirmer
+  disclaims responsibility for obtaining any necessary consents, permissions
+  or other rights required for any use of the Work.
+
+  d. Affirmer understands and acknowledges that Creative Commons is not a
+  party to this document and has no duty or obligation with respect to this
+  CC0 or use of the Work.
+
+For more information, please see
+&lt;http://creativecommons.org/publicdomain/zero/1.0/&gt;
+
+
+----------------------------------------------------------------------------------------
+
+LIBCHDR is distributed with code under following licenses:
+
+
+MAME CHD interface 
+------------------
+Copyright Aaron Giles
+Copyright Romain Tisserand
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+   Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+   Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+   Neither the name of the &lt;organization&gt; nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL &lt;COPYRIGHT HOLDER&gt; BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+DR_FLAC DECODING LIBRARY
+------------------------
+Copyright 2023 David Reid
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+ZLIB COMPRESSION LIBRARY
+------------------------
+(C) 1995-2022 Jean-loup Gailly and Mark Adler
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+
+ZSTD COMPRESSION LIBRARY
+------------------------
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+LZMA COMPRESSION LIBRARY
+------------------------
+LZMA SDK is written and placed in the public domain by Igor Pavlov.
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute the 
+original LZMA SDK code, either in source code form or as a compiled binary, for 
+any purpose, commercial or non-commercial, and by any means.
+
+----------------------------------------------------------------------------------------
+
+
+NTSC FILTER LIBRARY
+-------------------
+
+Copyright (C) 2006-2007 Shay Green. This module is free software; you
+can redistribute it and/or modify it under the terms of the GNU Lesser
+General Public License as published by the Free Software Foundation; either
+version 2.1 of the License, or (at your option) any later version. This
+module is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more
+details. You should have received a copy of the GNU Lesser General Public
+License along with this module; if not, write to the Free Software Foundation,
+Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA */
+
+
+BLIP BUFFER LIBRARY
+-------------------
+
+Copyright (C) 2003-2009 Shay Green. This library is free software;
+you can redistribute it and/or modify it under the terms of the GNU Lesser
+General Public License as published by the Free Software Foundation; either
+version 2.1 of the License, or (at your option) any later version. This
+library is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+details. You should have received a copy of the GNU Lesser General Public
+License along with this module; if not, write to the Free Software Foundation,
+Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA */
+
+
+
+		  GNU LESSER GENERAL PUBLIC LICENSE
+		       Version 2.1, February 1999
+
+ Copyright (C) 1991, 1999 Free Software Foundation, Inc.
+ 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+[This is the first released version of the Lesser GPL.  It also counts
+ as the successor of the GNU Library Public License, version 2, hence
+ the version number 2.1.]
+
+			    Preamble
+
+  The licenses for most software are designed to take away your
+freedom to share and change it.  By contrast, the GNU General Public
+Licenses are intended to guarantee your freedom to share and change
+free software--to make sure the software is free for all its users.
+
+  This license, the Lesser General Public License, applies to some
+specially designated software packages--typically libraries--of the
+Free Software Foundation and other authors who decide to use it.  You
+can use it too, but we suggest you first think carefully about whether
+this license or the ordinary General Public License is the better
+strategy to use in any particular case, based on the explanations below.
+
+  When we speak of free software, we are referring to freedom of use,
+not price.  Our General Public Licenses are designed to make sure that
+you have the freedom to distribute copies of free software (and charge
+for this service if you wish); that you receive source code or can get
+it if you want it; that you can change the software and use pieces of
+it in new free programs; and that you are informed that you can do
+these things.
+
+  To protect your rights, we need to make restrictions that forbid
+distributors to deny you these rights or to ask you to surrender these
+rights.  These restrictions translate to certain responsibilities for
+you if you distribute copies of the library or if you modify it.
+
+  For example, if you distribute copies of the library, whether gratis
+or for a fee, you must give the recipients all the rights that we gave
+you.  You must make sure that they, too, receive or can get the source
+code.  If you link other code with the library, you must provide
+complete object files to the recipients, so that they can relink them
+with the library after making changes to the library and recompiling
+it.  And you must show them these terms so they know their rights.
+
+  We protect your rights with a two-step method: (1) we copyright the
+library, and (2) we offer you this license, which gives you legal
+permission to copy, distribute and/or modify the library.
+
+  To protect each distributor, we want to make it very clear that
+there is no warranty for the free library.  Also, if the library is
+modified by someone else and passed on, the recipients should know
+that what they have is not the original version, so that the original
+author's reputation will not be affected by problems that might be
+introduced by others.
+
+  Finally, software patents pose a constant threat to the existence of
+any free program.  We wish to make sure that a company cannot
+effectively restrict the users of a free program by obtaining a
+restrictive license from a patent holder.  Therefore, we insist that
+any patent license obtained for a version of the library must be
+consistent with the full freedom of use specified in this license.
+
+  Most GNU software, including some libraries, is covered by the
+ordinary GNU General Public License.  This license, the GNU Lesser
+General Public License, applies to certain designated libraries, and
+is quite different from the ordinary General Public License.  We use
+this license for certain libraries in order to permit linking those
+libraries into non-free programs.
+
+  When a program is linked with a library, whether statically or using
+a shared library, the combination of the two is legally speaking a
+combined work, a derivative of the original library.  The ordinary
+General Public License therefore permits such linking only if the
+entire combination fits its criteria of freedom.  The Lesser General
+Public License permits more lax criteria for linking other code with
+the library.
+
+  We call this license the "Lesser" General Public License because it
+does Less to protect the user's freedom than the ordinary General
+Public License.  It also provides other free software developers Less
+of an advantage over competing non-free programs.  These disadvantages
+are the reason we use the ordinary General Public License for many
+libraries.  However, the Lesser license provides advantages in certain
+special circumstances.
+
+  For example, on rare occasions, there may be a special need to
+encourage the widest possible use of a certain library, so that it becomes
+a de-facto standard.  To achieve this, non-free programs must be
+allowed to use the library.  A more frequent case is that a free
+library does the same job as widely used non-free libraries.  In this
+case, there is little to gain by limiting the free library to free
+software only, so we use the Lesser General Public License.
+
+  In other cases, permission to use a particular library in non-free
+programs enables a greater number of people to use a large body of
+free software.  For example, permission to use the GNU C Library in
+non-free programs enables many more people to use the whole GNU
+operating system, as well as its variant, the GNU/Linux operating
+system.
+
+  Although the Lesser General Public License is Less protective of the
+users' freedom, it does ensure that the user of a program that is
+linked with the Library has the freedom and the wherewithal to run
+that program using a modified version of the Library.
+
+  The precise terms and conditions for copying, distribution and
+modification follow.  Pay close attention to the difference between a
+"work based on the library" and a "work that uses the library".  The
+former contains code derived from the library, whereas the latter must
+be combined with the library in order to run.
+
+		  GNU LESSER GENERAL PUBLIC LICENSE
+   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+  0. This License Agreement applies to any software library or other
+program which contains a notice placed by the copyright holder or
+other authorized party saying it may be distributed under the terms of
+this Lesser General Public License (also called "this License").
+Each licensee is addressed as "you".
+
+  A "library" means a collection of software functions and/or data
+prepared so as to be conveniently linked with application programs
+(which use some of those functions and data) to form executables.
+
+  The "Library", below, refers to any such software library or work
+which has been distributed under these terms.  A "work based on the
+Library" means either the Library or any derivative work under
+copyright law: that is to say, a work containing the Library or a
+portion of it, either verbatim or with modifications and/or translated
+straightforwardly into another language.  (Hereinafter, translation is
+included without limitation in the term "modification".)
+
+  "Source code" for a work means the preferred form of the work for
+making modifications to it.  For a library, complete source code means
+all the source code for all modules it contains, plus any associated
+interface definition files, plus the scripts used to control compilation
+and installation of the library.
+
+  Activities other than copying, distribution and modification are not
+covered by this License; they are outside its scope.  The act of
+running a program using the Library is not restricted, and output from
+such a program is covered only if its contents constitute a work based
+on the Library (independent of the use of the Library in a tool for
+writing it).  Whether that is true depends on what the Library does
+and what the program that uses the Library does.
+  
+  1. You may copy and distribute verbatim copies of the Library's
+complete source code as you receive it, in any medium, provided that
+you conspicuously and appropriately publish on each copy an
+appropriate copyright notice and disclaimer of warranty; keep intact
+all the notices that refer to this License and to the absence of any
+warranty; and distribute a copy of this License along with the
+Library.
+
+  You may charge a fee for the physical act of transferring a copy,
+and you may at your option offer warranty protection in exchange for a
+fee.
+
+  2. You may modify your copy or copies of the Library or any portion
+of it, thus forming a work based on the Library, and copy and
+distribute such modifications or work under the terms of Section 1
+above, provided that you also meet all of these conditions:
+
+    a) The modified work must itself be a software library.
+
+    b) You must cause the files modified to carry prominent notices
+    stating that you changed the files and the date of any change.
+
+    c) You must cause the whole of the work to be licensed at no
+    charge to all third parties under the terms of this License.
+
+    d) If a facility in the modified Library refers to a function or a
+    table of data to be supplied by an application program that uses
+    the facility, other than as an argument passed when the facility
+    is invoked, then you must make a good faith effort to ensure that,
+    in the event an application does not supply such function or
+    table, the facility still operates, and performs whatever part of
+    its purpose remains meaningful.
+
+    (For example, a function in a library to compute square roots has
+    a purpose that is entirely well-defined independent of the
+    application.  Therefore, Subsection 2d requires that any
+    application-supplied function or table used by this function must
+    be optional: if the application does not supply it, the square
+    root function must still compute square roots.)
+
+These requirements apply to the modified work as a whole.  If
+identifiable sections of that work are not derived from the Library,
+and can be reasonably considered independent and separate works in
+themselves, then this License, and its terms, do not apply to those
+sections when you distribute them as separate works.  But when you
+distribute the same sections as part of a whole which is a work based
+on the Library, the distribution of the whole must be on the terms of
+this License, whose permissions for other licensees extend to the
+entire whole, and thus to each and every part regardless of who wrote
+it.
+
+Thus, it is not the intent of this section to claim rights or contest
+your rights to work written entirely by you; rather, the intent is to
+exercise the right to control the distribution of derivative or
+collective works based on the Library.
+
+In addition, mere aggregation of another work not based on the Library
+with the Library (or with a work based on the Library) on a volume of
+a storage or distribution medium does not bring the other work under
+the scope of this License.
+
+  3. You may opt to apply the terms of the ordinary GNU General Public
+License instead of this License to a given copy of the Library.  To do
+this, you must alter all the notices that refer to this License, so
+that they refer to the ordinary GNU General Public License, version 2,
+instead of to this License.  (If a newer version than version 2 of the
+ordinary GNU General Public License has appeared, then you can specify
+that version instead if you wish.)  Do not make any other change in
+these notices.
+
+  Once this change is made in a given copy, it is irreversible for
+that copy, so the ordinary GNU General Public License applies to all
+subsequent copies and derivative works made from that copy.
+
+  This option is useful when you wish to copy part of the code of
+the Library into a program that is not a library.
+
+  4. You may copy and distribute the Library (or a portion or
+derivative of it, under Section 2) in object code or executable form
+under the terms of Sections 1 and 2 above provided that you accompany
+it with the complete corresponding machine-readable source code, which
+must be distributed under the terms of Sections 1 and 2 above on a
+medium customarily used for software interchange.
+
+  If distribution of object code is made by offering access to copy
+from a designated place, then offering equivalent access to copy the
+source code from the same place satisfies the requirement to
+distribute the source code, even though third parties are not
+compelled to copy the source along with the object code.
+
+  5. A program that contains no derivative of any portion of the
+Library, but is designed to work with the Library by being compiled or
+linked with it, is called a "work that uses the Library".  Such a
+work, in isolation, is not a derivative work of the Library, and
+therefore falls outside the scope of this License.
+
+  However, linking a "work that uses the Library" with the Library
+creates an executable that is a derivative of the Library (because it
+contains portions of the Library), rather than a "work that uses the
+library".  The executable is therefore covered by this License.
+Section 6 states terms for distribution of such executables.
+
+  When a "work that uses the Library" uses material from a header file
+that is part of the Library, the object code for the work may be a
+derivative work of the Library even though the source code is not.
+Whether this is true is especially significant if the work can be
+linked without the Library, or if the work is itself a library.  The
+threshold for this to be true is not precisely defined by law.
+
+  If such an object file uses only numerical parameters, data
+structure layouts and accessors, and small macros and small inline
+functions (ten lines or less in length), then the use of the object
+file is unrestricted, regardless of whether it is legally a derivative
+work.  (Executables containing this object code plus portions of the
+Library will still fall under Section 6.)
+
+  Otherwise, if the work is a derivative of the Library, you may
+distribute the object code for the work under the terms of Section 6.
+Any executables containing that work also fall under Section 6,
+whether or not they are linked directly with the Library itself.
+
+  6. As an exception to the Sections above, you may also combine or
+link a "work that uses the Library" with the Library to produce a
+work containing portions of the Library, and distribute that work
+under terms of your choice, provided that the terms permit
+modification of the work for the customer's own use and reverse
+engineering for debugging such modifications.
+
+  You must give prominent notice with each copy of the work that the
+Library is used in it and that the Library and its use are covered by
+this License.  You must supply a copy of this License.  If the work
+during execution displays copyright notices, you must include the
+copyright notice for the Library among them, as well as a reference
+directing the user to the copy of this License.  Also, you must do one
+of these things:
+
+    a) Accompany the work with the complete corresponding
+    machine-readable source code for the Library including whatever
+    changes were used in the work (which must be distributed under
+    Sections 1 and 2 above); and, if the work is an executable linked
+    with the Library, with the complete machine-readable "work that
+    uses the Library", as object code and/or source code, so that the
+    user can modify the Library and then relink to produce a modified
+    executable containing the modified Library.  (It is understood
+    that the user who changes the contents of definitions files in the
+    Library will not necessarily be able to recompile the application
+    to use the modified definitions.)
+
+    b) Use a suitable shared library mechanism for linking with the
+    Library.  A suitable mechanism is one that (1) uses at run time a
+    copy of the library already present on the user's computer system,
+    rather than copying library functions into the executable, and (2)
+    will operate properly with a modified version of the library, if
+    the user installs one, as long as the modified version is
+    interface-compatible with the version that the work was made with.
+
+    c) Accompany the work with a written offer, valid for at
+    least three years, to give the same user the materials
+    specified in Subsection 6a, above, for a charge no more
+    than the cost of performing this distribution.
+
+    d) If distribution of the work is made by offering access to copy
+    from a designated place, offer equivalent access to copy the above
+    specified materials from the same place.
+
+    e) Verify that the user has already received a copy of these
+    materials or that you have already sent this user a copy.
+
+  For an executable, the required form of the "work that uses the
+Library" must include any data and utility programs needed for
+reproducing the executable from it.  However, as a special exception,
+the materials to be distributed need not include anything that is
+normally distributed (in either source or binary form) with the major
+components (compiler, kernel, and so on) of the operating system on
+which the executable runs, unless that component itself accompanies
+the executable.
+
+  It may happen that this requirement contradicts the license
+restrictions of other proprietary libraries that do not normally
+accompany the operating system.  Such a contradiction means you cannot
+use both them and the Library together in an executable that you
+distribute.
+
+  7. You may place library facilities that are a work based on the
+Library side-by-side in a single library together with other library
+facilities not covered by this License, and distribute such a combined
+library, provided that the separate distribution of the work based on
+the Library and of the other library facilities is otherwise
+permitted, and provided that you do these two things:
+
+    a) Accompany the combined library with a copy of the same work
+    based on the Library, uncombined with any other library
+    facilities.  This must be distributed under the terms of the
+    Sections above.
+
+    b) Give prominent notice with the combined library of the fact
+    that part of it is a work based on the Library, and explaining
+    where to find the accompanying uncombined form of the same work.
+
+  8. You may not copy, modify, sublicense, link with, or distribute
+the Library except as expressly provided under this License.  Any
+attempt otherwise to copy, modify, sublicense, link with, or
+distribute the Library is void, and will automatically terminate your
+rights under this License.  However, parties who have received copies,
+or rights, from you under this License will not have their licenses
+terminated so long as such parties remain in full compliance.
+
+  9. You are not required to accept this License, since you have not
+signed it.  However, nothing else grants you permission to modify or
+distribute the Library or its derivative works.  These actions are
+prohibited by law if you do not accept this License.  Therefore, by
+modifying or distributing the Library (or any work based on the
+Library), you indicate your acceptance of this License to do so, and
+all its terms and conditions for copying, distributing or modifying
+the Library or works based on it.
+
+  10. Each time you redistribute the Library (or any work based on the
+Library), the recipient automatically receives a license from the
+original licensor to copy, distribute, link with or modify the Library
+subject to these terms and conditions.  You may not impose any further
+restrictions on the recipients' exercise of the rights granted herein.
+You are not responsible for enforcing compliance by third parties with
+this License.
+
+  11. If, as a consequence of a court judgment or allegation of patent
+infringement or for any other reason (not limited to patent issues),
+conditions are imposed on you (whether by court order, agreement or
+otherwise) that contradict the conditions of this License, they do not
+excuse you from the conditions of this License.  If you cannot
+distribute so as to satisfy simultaneously your obligations under this
+License and any other pertinent obligations, then as a consequence you
+may not distribute the Library at all.  For example, if a patent
+license would not permit royalty-free redistribution of the Library by
+all those who receive copies directly or indirectly through you, then
+the only way you could satisfy both it and this License would be to
+refrain entirely from distribution of the Library.
+
+If any portion of this section is held invalid or unenforceable under any
+particular circumstance, the balance of the section is intended to apply,
+and the section as a whole is intended to apply in other circumstances.
+
+It is not the purpose of this section to induce you to infringe any
+patents or other property right claims or to contest validity of any
+such claims; this section has the sole purpose of protecting the
+integrity of the free software distribution system which is
+implemented by public license practices.  Many people have made
+generous contributions to the wide range of software distributed
+through that system in reliance on consistent application of that
+system; it is up to the author/donor to decide if he or she is willing
+to distribute software through any other system and a licensee cannot
+impose that choice.
+
+This section is intended to make thoroughly clear what is believed to
+be a consequence of the rest of this License.
+
+  12. If the distribution and/or use of the Library is restricted in
+certain countries either by patents or by copyrighted interfaces, the
+original copyright holder who places the Library under this License may add
+an explicit geographical distribution limitation excluding those countries,
+so that distribution is permitted only in or among countries not thus
+excluded.  In such case, this License incorporates the limitation as if
+written in the body of this License.
+
+  13. The Free Software Foundation may publish revised and/or new
+versions of the Lesser General Public License from time to time.
+Such new versions will be similar in spirit to the present version,
+but may differ in detail to address new problems or concerns.
+
+Each version is given a distinguishing version number.  If the Library
+specifies a version number of this License which applies to it and
+"any later version", you have the option of following the terms and
+conditions either of that version or of any later version published by
+the Free Software Foundation.  If the Library does not specify a
+license version number, you may choose any version ever published by
+the Free Software Foundation.
+
+  14. If you wish to incorporate parts of the Library into other free
+programs whose distribution conditions are incompatible with these,
+write to the author to ask for permission.  For software which is
+copyrighted by the Free Software Foundation, write to the Free
+Software Foundation; we sometimes make exceptions for this.  Our
+decision will be guided by the two goals of preserving the free status
+of all derivatives of our free software and of promoting the sharing
+and reuse of software generally.
+
+			    NO WARRANTY
+
+  15. BECAUSE THE LIBRARY IS LICENSED FREE OF CHARGE, THERE IS NO
+WARRANTY FOR THE LIBRARY, TO THE EXTENT PERMITTED BY APPLICABLE LAW.
+EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS AND/OR
+OTHER PARTIES PROVIDE THE LIBRARY "AS IS" WITHOUT WARRANTY OF ANY
+KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE
+LIBRARY IS WITH YOU.  SHOULD THE LIBRARY PROVE DEFECTIVE, YOU ASSUME
+THE COST OF ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
+
+  16. IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN
+WRITING WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MAY MODIFY
+AND/OR REDISTRIBUTE THE LIBRARY AS PERMITTED ABOVE, BE LIABLE TO YOU
+FOR DAMAGES, INCLUDING ANY GENERAL, SPECIAL, INCIDENTAL OR
+CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THE
+LIBRARY (INCLUDING BUT NOT LIMITED TO LOSS OF DATA OR DATA BEING
+RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD PARTIES OR A
+FAILURE OF THE LIBRARY TO OPERATE WITH ANY OTHER SOFTWARE), EVEN IF
+SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGES.
+
+		     END OF TERMS AND CONDITIONS
+
+           How to Apply These Terms to Your New Libraries
+
+  If you develop a new library, and you want it to be of the greatest
+possible use to the public, we recommend making it free software that
+everyone can redistribute and change.  You can do so by permitting
+redistribution under these terms (or, alternatively, under the terms of the
+ordinary General Public License).
+
+  To apply these terms, attach the following notices to the library.  It is
+safest to attach them to the start of each source file to most effectively
+convey the exclusion of warranty; and each file should have at least the
+"copyright" line and a pointer to where the full notice is found.
+
+    &lt;one line to give the library's name and a brief idea of what it does.&gt;
+    Copyright (C) &lt;year&gt;  &lt;name of author&gt;
+
+    This library is free software; you can redistribute it and/or
+    modify it under the terms of the GNU Lesser General Public
+    License as published by the Free Software Foundation; either
+    version 2.1 of the License, or (at your option) any later version.
+
+    This library is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+    Lesser General Public License for more details.
+
+    You should have received a copy of the GNU Lesser General Public
+    License along with this library; if not, write to the Free Software
+    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+
+Also add information on how to contact you by electronic and paper mail.
+
+You should also get your employer (if you work as a programmer) or your
+school, if any, to sign a "copyright disclaimer" for the library, if
+necessary.  Here is a sample; alter the names:
+
+  Yoyodyne, Inc., hereby disclaims all copyright interest in the
+  library `Frob' (a library for tweaking knobs) written by James Random Hacker.
+
+  &lt;signature of Ty Coon&gt;, 1 April 1990
+  Ty Coon, President of Vice
+
+That's all there is to it!
+
+
+----------------------------------------------------------------------------------------
+
+Gamecube port is linked with libOGC2 which is distributed under
+the following licenses:
+
+  Copyright (C) 2004 - 2026
+    Michael Wiedenbauer (shagkur)
+    Dave Murphy (WinterMute)
+    Extrems' Corner.org
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any
+  damages arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any
+  purpose, including commercial applications, and to alter it and
+  redistribute it freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you
+     must not claim that you wrote the original software. If you use
+     this software in a product, an acknowledgment in the product
+     documentation would be appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and
+     must not be misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source
+     distribution.
+
+Portions of this library, notably the threading code, were inspired by and
+derived from code written for the RTEMS project (https://www.rtems.org/) by
+On-Line Applications Research Corporation.
+
+  COPYRIGHT (c) 1989-1999 On-Line Applications Research Corporation (OAR).
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+  1. Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+Wii port is linked with libOGC which is distributed under
+the following licenses:
+
+  Copyright (C) 2004 - 2025
+    Michael Wiedenbauer (shagkur)
+    Dave Murphy (WinterMute)
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any
+  damages arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any
+  purpose, including commercial applications, and to alter it and
+  redistribute it freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you
+     must not claim that you wrote the original software. If you use
+     this software in a product, an acknowledgment in the product
+     documentation would be appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and
+     must not be misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source
+     distribution.
+
+Portions of this library, notably the threading code, were inspired by and
+derived from code written for the RTEMS project (https://www.rtems.org/) by
+On-Line Applications Research Corporation.
+
+  COPYRIGHT (c) 1989-1999 On-Line Applications Research Corporation (OAR).
+  Copyright (C) 1999  Eric Valette (eric.valette@free.fr)
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+  1. Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+Gamecube port is linked with libDVM which is distributed under
+the following license:
+
+Copyright fincs, devkitPro
+
+Zope Public License (ZPL) Version 2.1
+
+A copyright notice accompanies this license document that identifies
+the copyright holders.
+
+This license has been certified as open source. It has also been
+designated as GPL compatible by the Free Software Foundation (FSF).
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+ 1. Redistributions in source code must retain the accompanying
+    copyright notice, this list of conditions, and the following
+    disclaimer.
+
+ 2. Redistributions in binary form must reproduce the accompanying
+    copyright notice, this list of conditions, and the following
+    disclaimer in the documentation and/or other materials provided
+    with the distribution.
+
+ 3. Names of the copyright holders must not be used to endorse or
+    promote products derived from this software without prior written
+    permission from the copyright holders.
+
+ 4. The right to distribute this software or to use it for any purpose
+    does not give you the right to use Servicemarks (sm) or Trademarks
+    (tm) of the copyright holders. Use of them is covered by separate
+    agreement with the copyright holders.
+
+ 5. If any files are modified, you must cause the modified files to
+    carry prominent notices stating that you changed the files and the
+    date of any change.
+
+Disclaimer
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY
+EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+Wii port is linked with libFAT which is distributed under
+the following license:
+
+ Copyright (c) 2006 - 2012
+	Michael "Chishm" Chisholm
+	Dave "WinterMute" Murphy
+
+ Redistribution and use in source and binary forms, with or without modification,
+ are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation and/or
+     other materials provided with the distribution.
+  3. The name of the author may not be used to endorse or promote products derived
+     from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR IMPLIED
+ WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+Gamecube &amp; Wii ports are linked with libPNG which is distributed under
+the following license:
+
+  version 1.4.1 - February 25, 2010
+  Copyright (c) 1998-2010 Glenn Randers-Pehrson
+
+  The PNG Reference Library is supplied "AS IS".  The Contributing Authors
+  and Group 42, Inc. disclaim all warranties, expressed or implied,
+  including, without limitation, the warranties of merchantability and of
+  fitness for any purpose.  The Contributing Authors and Group 42, Inc.
+  assume no liability for direct, indirect, incidental, special, exemplary,
+  or consequential damages, which may result from the use of the PNG
+  Reference Library, even if advised of the possibility of such damage.
+ 
+  There is no warranty against interference with your enjoyment of the
+  library or against infringement.  There is no warranty that our
+  efforts or the library will fulfill any of your particular purposes
+  or needs.  This library is provided with all faults, and the entire
+  risk of satisfactory quality, performance, accuracy, and effort is with
+  the user.
+
+  Permission is hereby granted to use, copy, modify, and distribute this
+  source code, or portions hereof, for any purpose, without fee, subject
+  to the following restrictions:
+ 
+  1. The origin of this source code must not be misrepresented.
+ 
+  2. Altered versions must be plainly marked as such and
+  must not be misrepresented as being the original source.
+ 
+  3. This Copyright notice may not be removed or altered from
+     any source or altered source distribution.
+ 
+  The Contributing Authors and Group 42, Inc. specifically permit, without
+  fee, and encourage the use of this source code as a component to
+  supporting the PNG file format in commercial products.  If you use this
+  source code in a product, acknowledgment is not required but would be
+  appreciated.
+
+
+----------------------------------------------------------------------------------------
+
+Gamecube &amp; Wii ports are linked with ZLIB library which is distributed under
+the following license:
+
+  Copyright (C) 1995-2010 Jean-loup Gailly and Mark Adler
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+  Jean-loup Gailly        Mark Adler
+  jloup@gzip.org          madler@alumni.caltech.edu
+
+  The data format used by the zlib library is described by RFCs (Request for
+  Comments) 1950 to 1952 in the files http://www.ietf.org/rfc/rfc1950.txt
+  (zlib format), rfc1951.txt (deflate format) and rfc1952.txt (gzip format).
+
+
+----------------------------------------------------------------------------------------
+
+Gamecube &amp; Wii ports are linked with libASND which is distributed under
+the following license:
+
+Copyright (c) 2008 Hermes &lt;www.entuwii.net&gt;
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are 
+permitted provided that the following conditions are met:
+
+- Redistributions of source code must retain the above copyright notice, this list of 
+  conditions and the following disclaimer. 
+- Redistributions in binary form must reproduce the above copyright notice, this list 
+  of conditions and the following disclaimer in the documentation and/or other 
+  materials provided with the distribution. 
+- The names of the contributors may not be used to endorse or promote products derived 
+  from this software without specific prior written permission. 
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY 
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF 
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL 
+THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, 
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, 
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS 
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, 
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF 
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+Gamecube &amp; Wii ports are using OGG player code which is distributed under
+the following license:
+
+ Copyright (c) 2008 Francisco Muñoz 'Hermes' &lt;www.elotrolado.net&gt;
+ All rights reserved.
+
+ Proper (standard) vorbis usage by Tantric, 2009
+ Threading modifications/corrections by Tantric, 2009
+
+ Redistribution and use in source and binary forms, with or without modification, are
+ permitted provided that the following conditions are met:
+
+ - Redistributions of source code must retain the above copyright notice, this list of
+ conditions and the following disclaimer.
+ - Redistributions in binary form must reproduce the above copyright notice, this list
+ of conditions and the following disclaimer in the documentation and/or other
+ materials provided with the distribution.
+ - The names of the contributors may not be used to endorse or promote products derived
+ from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+ EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
+ THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+ THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------------------------
+
+Wii port is linked with libWiiDRC which is distributed under
+the following license:
+
+Copyright (c) 2017 FIX94
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+----------------------------------------------------------------------------------------
+
+Wii port is using A/V encoder support code which is distributed under
+the following license:
+
+ Copyright (C) 2009 Eke-Eke, with some code from libogc (C) Hector Martin 
+
+ Redistribution and use in source and binary forms, with or without modification,
+ are permitted provided that the following conditions are met:
+ 
+ 1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+
+ 2. Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation and/or
+    other materials provided with the distribution.
+
+ 3. The name of the author may not be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ POSSIBILITY OF SUCH DAMAGE.
 </pre></details>
 </dialog>
 <div id="toast" role="status" hidden></div>
@@ -10093,7 +11434,8 @@ const VDON_RESOURCE_CHUNK_SIZE = 16384;
 
 })(typeof window !== 'undefined' ? window : global);
 </script>
-<script>(()=>{var Y=i=>i.toUpperCase().replace(/[^A-Z0-9]/g,""),ot=i=>i.slice(0,4)+(i.length>4?"-"+i.slice(4):"");var at=i=>Array.from(i,n=>n.toString(16).padStart(2,"0")).join("");async function Pt(i){let n=new TextEncoder,a=await crypto.subtle.importKey("raw",n.encode(i),"PBKDF2",!1,["deriveBits"]),l=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:n.encode("second-pad-2"),iterations:12e4},a,384),r=at(new Uint8Array(l));return{id:"p"+r.slice(0,32),password:r.slice(32)}}var it="Can\u2019t find the room. Check the code and make sure the host still has the room open.",F="The browsers could not connect. Try without a VPN or on another network, then rejoin.",J="Can\u2019t reach the room service. Check your connection and try again.",At="Player 2 is already connected. Wait for that player to leave, then rejoin.",St="The host disconnected. Join again if the room is still open.",H=i=>new window.VDONinjaSDK({salt:"vdo.ninja",password:i,debug:!1}),nt=()=>at(crypto.getRandomValues(new Uint8Array(24))),N=class{constructor({host:n,code:a,stream:l,notice:r,onReady:s,onEnd:b,onVideo:k,onData:E,onLatency:D}){Object.assign(this,{host:n,code:a,stream:l,notice:r,onReady:s,onEnd:b,onVideo:k,onData:E,onLatency:D}),this.phase="wait",this.last=performance.now(),this.heartbeat=setInterval(()=>this.tick(),1e3)}async open(){try{if(!crypto.subtle||!window.RTCPeerConnection)throw Error();let n=await Pt(this.code);if(this.dead)return;let a=this.lobby=H(n.password);a.on("dataChannelOpen",({detail:{uuid:r}})=>{this.dead||this.host||this.other||(this.other=r,this.phase="handshake",this.last=performance.now(),this.send({type:"join"}))}),a.on("dataReceived",({detail:{uuid:r,data:s,fallback:b}})=>{if(this.dead||b||!s?.pad2)return;let k=s.pad2;if(this.host&&k.type==="join"){if(this.other){this.other!==r&&a.sendData({pad2:{type:"busy"}},r);return}this.other=r,this.last=performance.now(),this.phase="handshake",this.broadcast(r);return}r===this.other&&this.receive(k)});let l=({detail:r})=>{!this.dead&&r.uuid===this.other&&this.drop()};if(a.on("dataChannelClose",l),a.on("peerDisconnected",l),a.on("disconnected",({detail:r})=>{!this.dead&&!r.intentional&&this.host&&!this.other&&this.notice("retry")}),a.on("reconnected",()=>{!this.dead&&this.host&&!this.other&&this.notice("open")}),a.on("reconnectFailed",()=>{this.dead||this.finish(J)}),this.host||this.notice("dial"),await a.connect(),this.dead)return;this.registered=!0,this.last=performance.now(),this.host?(await a.announce({streamID:n.id}),!this.dead&&!this.other&&this.notice("open")):await a.view(n.id,{dataOnly:!0,downloads:!1})}catch{this.dead||this.finish(this.registered?it:J)}}watch(n){n.on("dataChannelOpen",({detail:{uuid:a}})=>{n===this.media&&(this.videoPeer=a)}),n.on("peerDisconnected",({detail:a})=>{!this.dead&&n===this.media&&a.uuid===this.videoPeer&&this.drop()}),n.on("reconnectFailed",()=>{!this.dead&&n===this.media&&this.drop(F)})}async broadcast(n){this.notice("stream");let a=nt(),l=nt(),r=this.media=H(l);this.watch(r);try{if(await r.connect(),r!==this.media)return;this.tracks=this.stream.clone(),await r.publish(this.tracks,{streamID:a,media:{video:{maxBitrate:2e6},audio:{maxBitrate:96e3}}}),r===this.media&&this.other===n&&this.send({type:"watch",id:a,password:l})}catch{r===this.media&&this.drop(F)}}async view(n){if(this.media||!/^[a-f0-9]{48}$/.test(n.id)||!/^[a-f0-9]{48}$/.test(n.password))return;this.notice("stream");let a=this.media=H(n.password);this.watch(a);let l=new MediaStream,r=!1;a.on("track",async({detail:{track:s,uuid:b}})=>{if(!(a!==this.media||r)&&(l.addTrack(s),this.videoPeer=b,!(!l.getVideoTracks().length||!l.getAudioTracks().length))){r=!0;try{if(await this.onVideo(l),a!==this.media)return;this.markReady(),this.send({type:"viewing"})}catch{a===this.media&&this.finish("Could not play the video. Click Join again in Chrome or Edge.")}}});try{await a.connect(),a===this.media&&await a.view(n.id,{video:!0,audio:!0,downloads:!1})}catch{a===this.media&&this.finish(F)}}receive(n){if(this.last=performance.now(),n.type==="leave")return this.drop();if(n.type==="ping")return this.send({type:"pong",time:n.time});if(n.type==="pong"){let a=performance.now()-n.time;a>=0&&a<15e3&&this.onLatency(Math.round(a),this.relayed);return}if(this.host){if(n.type==="viewing"&&this.media)return this.markReady()}else{if(n.type==="busy")return this.finish(At);if(n.type==="watch")return this.view(n)}this.phase==="ready"&&this.onData(n)}markReady(){this.phase!=="ready"&&(this.phase="ready",this.last=performance.now(),this.qualityIn=0,this.onReady())}tick(){if(this.dead)return;let n=performance.now();if(!this.registered&&n-this.last>16e3)return this.finish(J);if(this.phase!=="ready"){(this.other||!this.host)&&n-this.last>21e3&&this.drop(this.other?F:it);return}if(n-this.last>7e3)return this.drop();if(this.send({type:"ping",time:Math.round(n)}),this.videoPeer&&this.qualityIn--<=0){this.qualityIn=5;let a=this.media;Promise.all([this.lobby.getPeerQuality(this.other),a.getPeerQuality(this.videoPeer)]).then(l=>{this.media===a&&(this.relayed=l.some(r=>r?.relayed))}).catch(()=>{})}}send(n){this.other&&this.lobby&&this.lobby.sendData({pad2:n},this.other)}drop(n){if(!this.dead){if(!this.host)return this.finish(n||St);this.send({type:"leave"}),this.release(),this.notice("lost",n)}}release(){this.other=null,this.phase="wait",this.videoPeer=null,this.relayed=!1;let n=this.media;this.media=null,n?.disconnect().catch(()=>{}),this.tracks?.getTracks().forEach(a=>a.stop()),this.tracks=null}finish(n){this.close(),this.onEnd(n)}close(){this.dead||(this.dead=!0,clearInterval(this.heartbeat),this.send({type:"leave"}),this.release(),this.lobby?.disconnect().catch(()=>{}),this.lobby=null)}};function st(i){let n=i.getContext("2d",{alpha:!1}),a=25030,l=()=>((a=Math.imul(a,1664525)+1013904223>>>0)>>>0)/4294967296,r=t=>Math.floor(l()*t);function s(t,o,e,d,c){n.fillStyle=c,n.fillRect(Math.round(t),Math.round(o),Math.round(e),Math.round(d))}function b(t,o,e,d,c,f=1){let m=Math.max(1,Math.ceil(Math.max(Math.abs(t-e),Math.abs(o-d))));for(let h=0;h<=m;h++)s(t+(e-t)*h/m,o+(d-o)*h/m,f,f,c)}function k(t,o,e,d){for(let c=-e;c<=e;c++){let f=Math.round(Math.sqrt(e*e-c*c));s(t-f,o+c,2*f+1,1,d)}}function E(t,o,e,d){let c=n.createRadialGradient(t,o,0,t,o,e);c.addColorStop(0,d),c.addColorStop(1,d.slice(0,7)+"00"),s(t-e,o-e,e*2,e*2,c)}function D(t,o,e=0){let d=n.createLinearGradient(0,e,0,e+o);t.forEach((c,f)=>d.addColorStop(f/(t.length-1),c));for(let c=0;c<o;c+=2)s(0,e+c,304,2,d)}D(["#181944","#37327b","#734d9f","#df6a9a","#ffac78","#ffd994"],180);for(let t=0;t<142;t++){let o=r(304),e=r(102);s(o,e,1,1,["#cab3e5","#8274ad","#fff6cc","#9876c7"][r(4)]),t%18===0&&(s(o-1,e,3,1,"#fff5d8"),s(o,e-2,1,5,"#fff5d8"),E(o,e,6,"#ffd9b46b"))}E(168,88,87,"#ff9195a3"),k(168,84,38,"#ffca9d29"),k(168,84,35,"#ffd09864"),k(168,84,32,"#ffd392"),k(168,83,31,"#fff0bd");for(let t=0;t<15;t++){let o=149+r(37),e=64+r(37);(o-168)**2+(e-84)**2<550&&k(o,e,1+r(4),"#ffdfa7")}function x(t,o,e,d,c){for(let f=0;f<e;f+=3){let m=Math.floor((1+Math.sin(Math.PI*f/e))*1.6+Math.sin(f*.23)*2+l()*3);s(t+f,o-m,4,m,d),r(3)&&s(t+f,o-m,4,1,c)}s(t-10,o,e+23,2,d),s(t+e/3,o+4,e*.46,1,d)}x(28,78,60,"#995798","#b966a2"),x(187,84,58,"#d6739c","#ec81a3"),x(84,107,69,"#ee7c9a","#ff9f94"),x(171,123,98,"#ff9c85","#ffb58d"),x(19,128,86,"#f58e86","#ffaf8f");for(let t=0;t<23;t++)s(r(304),105+r(45),r(28)+2,1,"#ffbea16b");let p="#13132d",M="#211939",Tt="#8e4e88";function I(t,o,e,d){s(t-1,o-e,2,e,d);for(let c=6;c<e-1;c++){let f=c*.21*(.6+c%8/16)+r(2);s(t-f,o-e+c,2*f,1,d)}}for(let t=-12;t<327;t+=7)k(t,167-5*Math.sin(t/25),7+r(11),"#a05282");for(let t=0;t<304;t+=3)I(t,178,12+r(30),"#704179");for(let t=0;t<304;t+=11)I(t,183,16+r(36),"#433064");D(["#6c4478","#402d59","#231c40","#14142b"],95,177);for(let t=0;t<304;t++){let o=Math.abs(t-153),e=178+o*.79;s(t,180,1,Math.round(e-179),"#281e48"),s(t,e,1,2,"#865477"),s(t,e+3,1,2,"#171530"),o>34&&s(t,178,1,(o-34)*.55,"#19172e")}for(let t=0;t<360;t++){let o=179+r(94),e=Math.floor((o-176)*1.15);s(153+r(2*e)-e,o,r(10)+1,1,r(2)?"#f58c9724":"#120f252d")}for(let t=0;t<5;t++)s(152-t*.45,181+3*t*t,1+t,1+Math.floor(t*t*.94),"#f9b28c88");function K(t,o,e,d,c,f="#453161"){let m=t+e/2,h=o-d;s(t,h,e,d,f);for(let w=2;w<d;w+=4)s(t,h+w,e,1,"#100d2a44");s(t+e*.72,h-e*.38,5,e*.4,p),s(t+e*.72-1,h-e*.38,7,2,"#2d1e3d");for(let w=-4;w<e+4;w++){let v=Math.floor(Math.min(w+4,e+3-w)*.83);s(t+w,h-v,1,v+4,p),s(t+w,h-v-1,1,2,w>e*.5?"#eb8593":"#76518c"),v>10&&s(t+w,h-v+7,1,v-4,f)}e>32&&(s(m-4,h-7,9,10,p),s(m-3,h-6,7,8,c),s(m,h-6,1,8,M),s(m-3,h-3,7,1,M),E(m,h-4,13,"#ff956738"));let y=Math.floor(e/7);for(let w of[.15,.68]){let v=t+Math.floor(e*w);s(v-2,h+8,y+4,y+8,p),s(v,h+10,y,y+3,c),s(v+y*.5,h+10,1,y+3,M),s(v,h+12+y*.4,y,1,M),s(v-3,h+14+y,y+6,2,"#79517c"),E(v+2,h+13,14,"#ff9b5f45")}s(m-y*.5-1,o-d*.45,y+3,d*.45,p),s(m-y*.5,o-d*.45+1,y,d*.23,c),s(t-2,o-3,e+4,3,p)}K(107,179,25,19,"#fc8e79"),K(176,181,29,23,"#ffd18a"),K(206,185,41,32,"#ffb677"),I(204,180,57,M),K(48,189,58,44,"#ffc779","#473265"),K(232,195,66,48,"#ffc577","#39274c");function R(t,o,e,d){s(t,o,e,15,d);for(let c=0;c<e;c+=4)k(t+c,o,2+r(7),d);for(let c=0;c<e;c++)s(t+r(e),o+r(13)-5,1+r(3),1,"#b5649833")}R(-5,183,115,M),R(205,183,108,M);for(let[t,o]of[[7,117],[29,98],[51,75],[300,135],[284,74],[224,59]])I(t,195,o,p);function et(t,o,e,d){let c=t+d,f=o-e;for(let m of[0,7]){let h=c-16,y=f+m;s(h,y,34,3,p);for(let w of[2,7,26,31])s(h+w,y-3,2,4,p)}return b(c,f-7,t,o,p,4),b(c-1,f+10,c-12,f+2,p,2),b(c+3,f+10,c+12,f+2,p,2),s(c+4,f+18,6,14,M),[c,f]}let Et=et(40,203,133,-3),Ct=et(271,205,145,1);function j(t,o,e,d,c,f){for(let m=0;m<150;m++){let h=m/150,y=(m+1)/150;b(t+(e-t)*h,o+(d-o)*h+4*c*h*(1-h),t+(e-t)*y,o+(d-o)*y+4*c*y*(1-y),f)}}for(let[t,o,e]of[[...Et,1],[...Ct,-1]]){j(t+10*e,o-2,t-66*e,o-80,26,p),j(t-11*e,o+5,t-74*e,o-62,31,p),j(t+2,o+10,t-60*e,o-29,26,p);let d=153-e*38;s(d,137,2,44,M),s(d-6,140,14,2,M),j(t+11*e,o-2,d+5*e,140,14,M),j(t-11*e,o+5,d-5*e,140,16,M)}function V(t,o,e,d){b(t,o,t,o-e,p,2),b(t,o-e,t+8*d,o-e-6,p,2),s(t+8*d-4,o-e-6,10,3,p),s(t+8*d-3,o-e-3,8,2,"#ffe9ad"),E(t+8*d,o-e,21,"#ff915a99"),E(t+8*d,o-e,9,"#ffde8077"),s(t+8*d-2,o-e-3,5,1,"#fffad1")}V(88,200,66,1),V(217,200,62,-1),V(173,184,32,-1);for(let t of[-1,1])for(let o=0;o<6;o++){let e=153+t*(52+o*19),d=185+o*9;s(e-3,d-8-o*2,5+o,15+o*3,p),s(e-3,d-9-o*2,5+o,1,Tt);for(let c of[0,6])b(e,d+c,e+t*19,d+c+8,p,3)}R(-12,222,74,p),R(243,222,75,p);for(let t=0;t<135;t++){let o=r(304),e=Math.round(242+28*Math.cos((o-152)/59)+r(15));s(o,e,6,70,"#100f23"),b(o,e,o+r(9)-4,e-r(10),"#100f23")}for(let[t,o]of[[72,202],[184,190],[221,217],[10,208],[112,211],[272,223],[123,169],[50,174],[256,190]])E(t,o,6,"#ffd06e88"),s(t,o,1,1,"#ffde87")}var u=i=>document.getElementById(i),g=(i,n=!0)=>u(i).hidden=!n,T=(i,n)=>u(i).textContent=n;function L(i){T("error",i||""),g("error",!!i)}function B(i,n,a){T("state",i),T("detail",n),T("badge",a||""),g("badge",!!a)}var rt;function xt(i){T("toast",i),g("toast"),clearTimeout(rt),rt=setTimeout(()=>g("toast",!1),2800)}function Z(i,n=!1){T("latency",Number.isFinite(i)?(n?"Relay \xB7 ":"")+i+" ms":"")}st(u("town"));u("help").onclick=()=>u("guide").showModal();u("about").onclick=()=>u("info").showModal();document.querySelectorAll(".dismiss").forEach(i=>i.onclick=()=>i.closest("dialog").close());for(let i of document.querySelectorAll("dialog"))i.addEventListener("close",()=>document.activeElement?.blur()),i.addEventListener("click",n=>{let a=i.getBoundingClientRect();n.target===i&&(n.clientX<a.left||n.clientX>a.right||n.clientY<a.top||n.clientY>a.bottom)&&i.close()});var ct;function lt(){u("screen").classList.add("wake"),clearTimeout(ct),ct=setTimeout(()=>u("screen").classList.remove("wake"),1800)}u("screen").onpointermove=lt;async function $(){try{document.fullscreenElement?await document.exitFullscreen():await u("screen").requestFullscreen(),lt()}catch{xt("Fullscreen is unavailable in this browser.")}}u("expand").onclick=$;u("screen").ondblclick=i=>{i.target.closest("button")||$()};var q,P=!1,S=!1,X=null,dt=0,W=null;function Q(){if(!q){let i=new AudioContext({latencyHint:"interactive"}),n=i.createGain();n.gain.value=P?0:.75,n.connect(i.destination),q={ctx:i,output:n}}return q.ctx.resume().catch(()=>{}),q}function ft(){let{ctx:i,output:n}=Q();P=!P,n.gain.setTargetAtTime(P?0:.75,i.currentTime,.008),u("silent").style.display=P?"":"none",u("waves").style.display=P?"none":"",u("sound").title=P?"Unmute sound":"Mute sound",u("sound").setAttribute("aria-label",u("sound").title)}u("sound").onclick=ft;var ht={ArrowUp:16,ArrowDown:32,ArrowLeft:64,ArrowRight:128,KeyW:16,KeyS:32,KeyA:64,KeyD:128,KeyZ:2,KeyX:1,KeyC:256,KeyJ:2,KeyK:1,KeyL:256,Space:1,Enter:8,NumpadEnter:8},U=new Set;function Kt(){let i=0;for(let n of U)i|=ht[n];return i}function jt(){let i=Array.from(navigator.getGamepads?.()||[]).filter(Boolean),n=i.find(l=>l.index===X)||i.find(l=>l.buttons.some(r=>r.pressed))||i[0];if((n?.index??null)!==X&&(X=n?.index??null,T("padtext",n?"Gamepad + keys":"Keyboard")),!n)return 0;let a=l=>n.buttons[l]?.pressed;return(a(0)||a(7)?1:0)|(a(2)?2:0)|(a(1)?256:0)|(a(9)?8:0)|(a(12)||n.axes[1]<-.45?16:0)|(a(13)||n.axes[1]>.45?32:0)|(a(14)||n.axes[0]<-.45?64:0)|(a(15)||n.axes[0]>.45?128:0)}function ut(i){if(i!==dt){dt=i;for(let n of u("buttons").children)n.classList.toggle("on",!!(i&Number(n.dataset.bit)));W?.(i)}}function z(){S&&ut(document.hidden||document.querySelector("dialog[open]")||document.activeElement?.tagName==="INPUT"?0:Kt()|jt())}function pt(){S&&(z(),requestAnimationFrame(pt))}function mt(){U.clear(),ut(0)}window.addEventListener("blur",mt);window.addEventListener("keydown",i=>{!S||i.ctrlKey||i.metaKey||i.altKey||i.target.tagName==="INPUT"||document.querySelector("dialog[open]")||(!i.repeat&&i.code==="KeyF"&&$(),!i.repeat&&i.code==="KeyM"&&ft(),ht[i.code]&&(i.target.tagName==="BUTTON"&&i.target.matches(":focus-visible")&&["Space","Enter"].includes(i.code)||(i.preventDefault(),U.add(i.code),z())))});window.addEventListener("keyup",i=>{U.delete(i.code),z()});document.addEventListener("click",i=>i.target.closest("button")?.blur());function yt(i){W=i,g("play"),g("sound"),g("home",!1),document.activeElement?.blur(),S||(S=!0,pt())}function wt(){S=!1,W=null,mt(),document.fullscreenElement&&document.exitFullscreen().catch(()=>{}),g("play",!1),g("sound",!1),g("home"),Z()}var C,_,vt,G,A=u("input"),O=u("video");function kt(i){let n=i.includes("#")?i.slice(i.lastIndexOf("#")+1):i;return ot(Y(n).slice(0,8))}function Mt(){let i=kt(location.hash);A.value=i,i.length===9&&T("greeting","Your invite is ready. Join to take the second controller.")}Mt();window.addEventListener("hashchange",()=>{C||Mt()});A.oninput=()=>{A.value=kt(A.value),L("")};function tt(i){clearInterval(vt),C?.close(),C=null,O.srcObject=null,G?.disconnect(),G=null,wt(),L(i),A.disabled=u("join").disabled=!1,u("join").innerHTML="Join game <span>\u2192</span>",g("cancel",!1),g("hint",!i)}function gt(){C?.phase==="ready"&&C.send({type:"pad",value:_})}function bt(i){i==="playing"&&B("Playing together","You control Player 2. Hold Z and tap X or C to switch weapons or items."),i==="paused"&&B("Game paused","Player 1 can resume when you\u2019re ready.","Paused"),i==="ready"&&B("You\u2019re in","Player 1 can start the game now.","Waiting for Player 1")}u("joinForm").onsubmit=i=>{if(i.preventDefault(),C)return;let n=Y(A.value);if(!/^[A-HJ-NP-Z2-9]{8}$/.test(n)){L("Enter the eight characters from the host\u2019s room.");return}L("");let a=Q();location.protocol==="https:"&&history.replaceState(null,"","#"+n),A.disabled=u("join").disabled=!0,g("cancel"),g("hint",!1),T("join","Finding room\u2026"),_=0,C=new N({host:!1,code:n,onLatency:Z,notice(l){T("join",l==="stream"?"Starting video\u2026":"Connecting\u2026")},onEnd:tt,async onVideo(l){O.muted=!0,O.srcObject=l,l.getAudioTracks().length&&(G=a.ctx.createMediaStreamSource(l),G.connect(a.output)),await O.play()},onReady(){bt("ready"),yt(l=>{_=l,gt()}),vt=setInterval(gt,200)},onData(l){l.type==="state"&&bt(l.status)}}),C.open()};u("cancel").onclick=()=>tt();u("exit").onclick=()=>tt();window.addEventListener("pagehide",()=>C?.close());})();
+<script>(()=>{var Ao=Object.create;var xt=Object.defineProperty;var So=Object.getOwnPropertyDescriptor;var zo=Object.getOwnPropertyNames;var To=Object.getPrototypeOf,Mo=Object.prototype.hasOwnProperty;var Fo=(o=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(o,{get:(t,n)=>(typeof require<"u"?require:t)[n]}):o)(function(o){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+o+'" is not supported')});var Po=(o,t,n,c)=>{if(t&&typeof t=="object"||typeof t=="function")for(let f of zo(t))!Mo.call(o,f)&&f!==n&&xt(o,f,{get:()=>t[f],enumerable:!(c=So(t,f))||c.enumerable});return o};var Do=(o,t,n)=>(n=o!=null?Ao(To(o)):{},Po(t||!o||!o.__esModule?xt(n,"default",{value:o,enumerable:!0}):n,o));var wr=o=>o.toUpperCase().replace(/[^A-Z0-9]/g,""),It=o=>o.slice(0,4)+(o.length>4?"-"+o.slice(4):"");var Bt=o=>Array.from(o,t=>t.toString(16).padStart(2,"0")).join("");async function Co(o){let t=new TextEncoder,n=await crypto.subtle.importKey("raw",t.encode(o),"PBKDF2",!1,["deriveBits"]),c=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:t.encode("second-pad-2"),iterations:12e4},n,384),f=Bt(new Uint8Array(c));return{id:"p"+f.slice(0,32),password:f.slice(32)}}var Rt="Can\u2019t find the room. Check the code and make sure the host still has the room open.",mr="The browsers could not connect. Try without a VPN or on another network, then rejoin.",Hr="Can\u2019t reach the room service. Check your connection and try again.",xo="Player 2 is already connected. Wait for that player to leave, then rejoin.",Ro="The host disconnected. Join again if the room is still open.",Wr=o=>new window.VDONinjaSDK({salt:"vdo.ninja",password:o,debug:!1}),Ut=()=>Bt(crypto.getRandomValues(new Uint8Array(24))),gr="rollback-1-us-2bf3626f-gx0154",yr=class{constructor({host:t,code:n,stream:c,notice:f,onReady:u,onEnd:S,onVideo:F,onData:x,onLatency:O,rollback:E=!1}){Object.assign(this,{host:t,code:n,stream:c,notice:f,onReady:u,onEnd:S,onVideo:F,onData:x,onLatency:O,rollback:E}),this.kind=null,this.phase="wait",this.last=performance.now(),this.heartbeat=setInterval(()=>this.tick(),1e3)}async open(){try{if(!crypto.subtle||!window.RTCPeerConnection)throw Error();let t=await Co(this.code);if(this.dead)return;let n=this.lobby=Wr(t.password);n.on("dataChannelOpen",({detail:{uuid:f}})=>{this.dead||this.host||this.other||(this.other=f,this.phase="handshake",this.last=performance.now(),this.send({type:"join",rb:this.rollback?gr:void 0}))}),n.on("dataReceived",({detail:{uuid:f,data:u,fallback:S}})=>{if(this.dead||S||!u?.pad2)return;let F=u.pad2;if(this.host&&F.type==="join"){if(this.other){this.other!==f&&n.sendData({pad2:{type:"busy"}},f);return}this.other=f,this.last=performance.now(),this.phase="handshake",this.rollback&&F.rb===gr?(this.kind="rollback",this.send({type:"accepted",rb:gr}),this.markReady()):(this.kind="stream",this.broadcast(f));return}f===this.other&&this.receive(F)});let c=({detail:f})=>{!this.dead&&f.uuid===this.other&&this.drop()};if(n.on("dataChannelClose",c),n.on("peerDisconnected",c),n.on("disconnected",({detail:f})=>{!this.dead&&!f.intentional&&this.host&&!this.other&&this.notice("retry")}),n.on("reconnected",()=>{!this.dead&&this.host&&!this.other&&this.notice("open")}),n.on("reconnectFailed",()=>{this.dead||this.finish(Hr)}),this.host||this.notice("dial"),await n.connect(),this.dead)return;this.registered=!0,this.last=performance.now(),this.host?(await n.announce({streamID:t.id}),!this.dead&&!this.other&&this.notice("open")):await n.view(t.id,{dataOnly:!0,downloads:!1})}catch{this.dead||this.finish(this.registered?Rt:Hr)}}watch(t){t.on("dataChannelOpen",({detail:{uuid:n}})=>{t===this.media&&(this.videoPeer=n)}),t.on("peerDisconnected",({detail:n})=>{!this.dead&&t===this.media&&n.uuid===this.videoPeer&&this.drop()}),t.on("reconnectFailed",()=>{!this.dead&&t===this.media&&this.drop(mr)})}async broadcast(t){this.notice("stream");let n=Ut(),c=Ut(),f=this.media=Wr(c);this.watch(f);try{if(await f.connect(),f!==this.media)return;this.tracks=this.stream().clone(),await f.publish(this.tracks,{streamID:n,media:{video:{maxBitrate:2e6},audio:{maxBitrate:96e3}}}),f===this.media&&this.other===t&&this.send({type:"watch",id:n,password:c})}catch{f===this.media&&this.drop(mr)}}async view(t){if(this.media||!/^[a-f0-9]{48}$/.test(t.id)||!/^[a-f0-9]{48}$/.test(t.password))return;this.kind="stream",this.notice("stream");let n=this.media=Wr(t.password);this.watch(n);let c=new MediaStream,f=!1;n.on("track",async({detail:{track:u,uuid:S}})=>{if(!(n!==this.media||f)&&(c.addTrack(u),this.videoPeer=S,!(!c.getVideoTracks().length||!c.getAudioTracks().length))){f=!0;try{if(await this.onVideo(c),n!==this.media)return;this.markReady(),this.send({type:"viewing"})}catch{n===this.media&&this.finish("Could not play the video. Click Join again in Chrome or Edge.")}}});try{await n.connect(),n===this.media&&await n.view(t.id,{video:!0,audio:!0,downloads:!1})}catch{n===this.media&&this.finish(mr)}}receive(t){if(this.last=performance.now(),t.type==="leave")return this.drop();if(t.type==="ping")return this.send({type:"pong",time:t.time});if(t.type==="pong"){let n=performance.now()-t.time;n>=0&&n<15e3&&(this.ping=n,this.onLatency(Math.round(n),this.relayed));return}if(this.host){if(t.type==="viewing"&&this.media)return this.markReady();if(t.type==="switch"&&this.kind==="rollback")return this.fallback()}else{if(t.type==="busy")return this.finish(xo);if(t.type==="accepted"&&t.rb===gr&&this.rollback&&this.phase==="handshake")return this.kind="rollback",this.markReady();if(t.type==="switching"&&this.kind==="rollback"){this.phase="handshake",this.kind="stream",this.notice("switch");return}if(t.type==="watch")return this.view(t)}this.phase==="ready"&&this.onData(t)}fallback(){if(!(this.dead||this.kind!=="rollback"||this.phase!=="ready")){if(!this.host){this.send({type:"switch"});return}this.phase="handshake",this.kind="stream",this.last=performance.now(),this.send({type:"switching"}),this.notice("switch"),this.broadcast(this.other)}}markReady(){this.phase!=="ready"&&(this.phase="ready",this.last=performance.now(),this.qualityIn=0,this.send({type:"ping",time:Math.round(this.last)}),this.onReady(this.kind))}tick(){if(this.dead)return;let t=performance.now();if(!this.registered&&t-this.last>16e3)return this.finish(Hr);if(this.phase!=="ready"){(this.other||!this.host)&&t-this.last>21e3&&this.drop(this.other?mr:Rt);return}if(t-this.last>7e3)return this.drop();if(this.send({type:"ping",time:Math.round(t)}),this.qualityIn--<=0){this.qualityIn=5;let n=this.media;Promise.all([this.lobby.getPeerQuality(this.other),this.videoPeer?n?.getPeerQuality(this.videoPeer):null]).then(c=>{this.media===n&&(this.relayed=c.some(f=>f?.relayed))}).catch(()=>{})}}send(t){this.other&&this.lobby&&this.lobby.sendData({pad2:t},this.other)}drop(t){if(!this.dead){if(!this.host)return this.finish(t||Ro);this.send({type:"leave"}),this.release(),this.notice("lost",t)}}release(){this.other=null,this.kind=null,this.ping=null,this.phase="wait",this.videoPeer=null,this.relayed=!1;let t=this.media;this.media=null,t?.disconnect().catch(()=>{}),this.tracks?.getTracks().forEach(n=>n.stop()),this.tracks=null}finish(t){this.close(),this.onEnd(t)}close(){this.dead||(this.dead=!0,clearInterval(this.heartbeat),this.send({type:"leave"}),this.release(),this.lobby?.disconnect().catch(()=>{}),this.lobby=null)}};function Nt(o){let t=o.getContext("2d",{alpha:!1}),n=25030,c=()=>((n=Math.imul(n,1664525)+1013904223>>>0)>>>0)/4294967296,f=p=>Math.floor(c()*p);function u(p,m,v,A,y){t.fillStyle=y,t.fillRect(Math.round(p),Math.round(m),Math.round(v),Math.round(A))}function S(p,m,v,A,y,w=1){let _=Math.max(1,Math.ceil(Math.max(Math.abs(p-v),Math.abs(m-A))));for(let T=0;T<=_;T++)u(p+(v-p)*T/_,m+(A-m)*T/_,w,w,y)}function F(p,m,v,A){for(let y=-v;y<=v;y++){let w=Math.round(Math.sqrt(v*v-y*y));u(p-w,m+y,2*w+1,1,A)}}function x(p,m,v,A){let y=t.createRadialGradient(p,m,0,p,m,v);y.addColorStop(0,A),y.addColorStop(1,A.slice(0,7)+"00"),u(p-v,m-v,v*2,v*2,y)}function O(p,m,v=0){let A=t.createLinearGradient(0,v,0,v+m);p.forEach((y,w)=>A.addColorStop(w/(p.length-1),y));for(let y=0;y<m;y+=2)u(0,v+y,304,2,A)}O(["#181944","#37327b","#734d9f","#df6a9a","#ffac78","#ffd994"],180);for(let p=0;p<142;p++){let m=f(304),v=f(102);u(m,v,1,1,["#cab3e5","#8274ad","#fff6cc","#9876c7"][f(4)]),p%18===0&&(u(m-1,v,3,1,"#fff5d8"),u(m,v-2,1,5,"#fff5d8"),x(m,v,6,"#ffd9b46b"))}x(168,88,87,"#ff9195a3"),F(168,84,38,"#ffca9d29"),F(168,84,35,"#ffd09864"),F(168,84,32,"#ffd392"),F(168,83,31,"#fff0bd");for(let p=0;p<15;p++){let m=149+f(37),v=64+f(37);(m-168)**2+(v-84)**2<550&&F(m,v,1+f(4),"#ffdfa7")}function E(p,m,v,A,y){for(let w=0;w<v;w+=3){let _=Math.floor((1+Math.sin(Math.PI*w/v))*1.6+Math.sin(w*.23)*2+c()*3);u(p+w,m-_,4,_,A),f(3)&&u(p+w,m-_,4,1,y)}u(p-10,m,v+23,2,A),u(p+v/3,m+4,v*.46,1,A)}E(28,78,60,"#995798","#b966a2"),E(187,84,58,"#d6739c","#ec81a3"),E(84,107,69,"#ee7c9a","#ff9f94"),E(171,123,98,"#ff9c85","#ffb58d"),E(19,128,86,"#f58e86","#ffaf8f");for(let p=0;p<23;p++)u(f(304),105+f(45),f(28)+2,1,"#ffbea16b");let k="#13132d",z="#211939",Z="#8e4e88";function D(p,m,v,A){u(p-1,m-v,2,v,A);for(let y=6;y<v-1;y++){let w=y*.21*(.6+y%8/16)+f(2);u(p-w,m-v+y,2*w,1,A)}}for(let p=-12;p<327;p+=7)F(p,167-5*Math.sin(p/25),7+f(11),"#a05282");for(let p=0;p<304;p+=3)D(p,178,12+f(30),"#704179");for(let p=0;p<304;p+=11)D(p,183,16+f(36),"#433064");O(["#6c4478","#402d59","#231c40","#14142b"],95,177);for(let p=0;p<304;p++){let m=Math.abs(p-153),v=178+m*.79;u(p,180,1,Math.round(v-179),"#281e48"),u(p,v,1,2,"#865477"),u(p,v+3,1,2,"#171530"),m>34&&u(p,178,1,(m-34)*.55,"#19172e")}for(let p=0;p<360;p++){let m=179+f(94),v=Math.floor((m-176)*1.15);u(153+f(2*v)-v,m,f(10)+1,1,f(2)?"#f58c9724":"#120f252d")}for(let p=0;p<5;p++)u(152-p*.45,181+3*p*p,1+p,1+Math.floor(p*p*.94),"#f9b28c88");function H(p,m,v,A,y,w="#453161"){let _=p+v/2,T=m-A;u(p,T,v,A,w);for(let C=2;C<A;C+=4)u(p,T+C,v,1,"#100d2a44");u(p+v*.72,T-v*.38,5,v*.4,k),u(p+v*.72-1,T-v*.38,7,2,"#2d1e3d");for(let C=-4;C<v+4;C++){let b=Math.floor(Math.min(C+4,v+3-C)*.83);u(p+C,T-b,1,b+4,k),u(p+C,T-b-1,1,2,C>v*.5?"#eb8593":"#76518c"),b>10&&u(p+C,T-b+7,1,b-4,w)}v>32&&(u(_-4,T-7,9,10,k),u(_-3,T-6,7,8,y),u(_,T-6,1,8,z),u(_-3,T-3,7,1,z),x(_,T-4,13,"#ff956738"));let P=Math.floor(v/7);for(let C of[.15,.68]){let b=p+Math.floor(v*C);u(b-2,T+8,P+4,P+8,k),u(b,T+10,P,P+3,y),u(b+P*.5,T+10,1,P+3,z),u(b,T+12+P*.4,P,1,z),u(b-3,T+14+P,P+6,2,"#79517c"),x(b+2,T+13,14,"#ff9b5f45")}u(_-P*.5-1,m-A*.45,P+3,A*.45,k),u(_-P*.5,m-A*.45+1,P,A*.23,y),u(p-2,m-3,v+4,3,k)}H(107,179,25,19,"#fc8e79"),H(176,181,29,23,"#ffd18a"),H(206,185,41,32,"#ffb677"),D(204,180,57,z),H(48,189,58,44,"#ffc779","#473265"),H(232,195,66,48,"#ffc577","#39274c");function j(p,m,v,A){u(p,m,v,15,A);for(let y=0;y<v;y+=4)F(p+y,m,2+f(7),A);for(let y=0;y<v;y++)u(p+f(v),m+f(13)-5,1+f(3),1,"#b5649833")}j(-5,183,115,z),j(205,183,108,z);for(let[p,m]of[[7,117],[29,98],[51,75],[300,135],[284,74],[224,59]])D(p,195,m,k);function X(p,m,v,A){let y=p+A,w=m-v;for(let _ of[0,7]){let T=y-16,P=w+_;u(T,P,34,3,k);for(let C of[2,7,26,31])u(T+C,P-3,2,4,k)}return S(y,w-7,p,m,k,4),S(y-1,w+10,y-12,w+2,k,2),S(y+3,w+10,y+12,w+2,k,2),u(y+4,w+18,6,14,z),[y,w]}let V=X(40,203,133,-3),q=X(271,205,145,1);function Y(p,m,v,A,y,w){for(let _=0;_<150;_++){let T=_/150,P=(_+1)/150;S(p+(v-p)*T,m+(A-m)*T+4*y*T*(1-T),p+(v-p)*P,m+(A-m)*P+4*y*P*(1-P),w)}}for(let[p,m,v]of[[...V,1],[...q,-1]]){Y(p+10*v,m-2,p-66*v,m-80,26,k),Y(p-11*v,m+5,p-74*v,m-62,31,k),Y(p+2,m+10,p-60*v,m-29,26,k);let A=153-v*38;u(A,137,2,44,z),u(A-6,140,14,2,z),Y(p+11*v,m-2,A+5*v,140,14,z),Y(p-11*v,m+5,A-5*v,140,16,z)}function W(p,m,v,A){S(p,m,p,m-v,k,2),S(p,m-v,p+8*A,m-v-6,k,2),u(p+8*A-4,m-v-6,10,3,k),u(p+8*A-3,m-v-3,8,2,"#ffe9ad"),x(p+8*A,m-v,21,"#ff915a99"),x(p+8*A,m-v,9,"#ffde8077"),u(p+8*A-2,m-v-3,5,1,"#fffad1")}W(88,200,66,1),W(217,200,62,-1),W(173,184,32,-1);for(let p of[-1,1])for(let m=0;m<6;m++){let v=153+p*(52+m*19),A=185+m*9;u(v-3,A-8-m*2,5+m,15+m*3,k),u(v-3,A-9-m*2,5+m,1,Z);for(let y of[0,6])S(v,A+y,v+p*19,A+y+8,k,3)}j(-12,222,74,k),j(243,222,75,k);for(let p=0;p<135;p++){let m=f(304),v=Math.round(242+28*Math.cos((m-152)/59)+f(15));u(m,v,6,70,"#100f23"),S(m,v,m+f(9)-4,v-f(10),"#100f23")}for(let[p,m]of[[72,202],[184,190],[221,217],[10,208],[112,211],[272,223],[123,169],[50,174],[256,190]])x(p,m,6,"#ffd06e88"),u(p,m,1,1,"#ffde87")}var L=o=>document.getElementById(o),ie=(o,t=!0)=>L(o).hidden=!t,ye=(o,t)=>L(o).textContent=t;function lr(o){ye("error",o||""),ie("error",!!o)}function Je(o,t,n){ye("state",o),ye("detail",t),ye("badge",n||""),ie("badge",!!n)}var Lt;function Kr(o){ye("toast",o),ie("toast"),clearTimeout(Lt),Lt=setTimeout(()=>ie("toast",!1),2800)}function Gr(o,t=!1){ye("latency",Number.isFinite(o)?(t?"Relay \xB7 ":"")+o+" ms":"")}function fr(o){let t=L("netMode");ie("netMode",!!o),ie("switch",o==="rollback"),t.dataset.mode=o||"",t.removeAttribute("title"),delete t.dataset.checked,delete t.dataset.corrections,t.textContent=o==="rollback"?"Rollback":o==="stream"?"Streaming":""}function Ht(o,t){let n=L("netMode");n.dataset.mode==="rollback"&&(n.dataset.checked=o,n.dataset.corrections=t,n.textContent="Rollback \xB7 In sync",n.title="Last verified frame "+o+" \xB7 "+t+" predictions corrected")}Nt(L("town"));L("help").onclick=()=>L("guide").showModal();L("about").onclick=()=>L("info").showModal();document.querySelectorAll(".dismiss").forEach(o=>o.onclick=()=>o.closest("dialog").close());for(let o of document.querySelectorAll("dialog"))o.addEventListener("close",()=>document.activeElement?.blur()),o.addEventListener("click",t=>{let n=o.getBoundingClientRect();t.target===o&&(t.clientX<n.left||t.clientX>n.right||t.clientY<n.top||t.clientY>n.bottom)&&o.close()});var jt;function Wt(){L("screen").classList.add("wake"),clearTimeout(jt),jt=setTimeout(()=>L("screen").classList.remove("wake"),1800)}L("screen").onpointermove=Wt;async function Vr(){try{document.fullscreenElement?await document.exitFullscreen():await L("screen").requestFullscreen(),Wt()}catch{Kr("Fullscreen is unavailable in this browser.")}}L("expand").onclick=Vr;L("screen").ondblclick=o=>{o.target.closest("button")||Vr()};var _r,je=!1,Ye=!1,qr=null,Ot=0,$r=null;function Zr(){if(!_r){let o=new AudioContext({latencyHint:"interactive"}),t=o.createGain();t.gain.value=je?0:.75,t.connect(o.destination),_r={ctx:o,output:t}}return _r.ctx.resume().catch(()=>{}),_r}function qt(){let{ctx:o,output:t}=Zr();je=!je,t.gain.setTargetAtTime(je?0:.75,o.currentTime,.008),L("silent").style.display=je?"":"none",L("waves").style.display=je?"none":"",L("sound").title=je?"Unmute sound":"Mute sound",L("sound").setAttribute("aria-label",L("sound").title)}L("sound").onclick=qt;var Kt={ArrowUp:16,ArrowDown:32,ArrowLeft:64,ArrowRight:128,KeyW:16,KeyS:32,KeyA:64,KeyD:128,KeyZ:2,KeyX:1,KeyC:256,KeyJ:2,KeyK:1,KeyL:256,Space:1,Enter:8,NumpadEnter:8},kr=new Set;function Uo(){let o=0;for(let t of kr)o|=Kt[t];return o}function Io(){let o=Array.from(navigator.getGamepads?.()||[]).filter(Boolean),t=o.find(c=>c.index===qr)||o.find(c=>c.buttons.some(f=>f.pressed))||o[0];if((t?.index??null)!==qr&&(qr=t?.index??null,ye("padtext",t?"Gamepad + keys":"Keyboard")),!t)return 0;let n=c=>t.buttons[c]?.pressed;return(n(0)||n(7)?1:0)|(n(2)?2:0)|(n(1)?256:0)|(n(9)?8:0)|(n(12)||t.axes[1]<-.45?16:0)|(n(13)||t.axes[1]>.45?32:0)|(n(14)||t.axes[0]<-.45?64:0)|(n(15)||t.axes[0]>.45?128:0)}function Gt(o){if(o!==Ot){Ot=o;for(let t of L("buttons").children)t.classList.toggle("on",!!(o&Number(t.dataset.bit)));$r?.(o)}}function Xr(){Ye&&Gt(document.hidden||document.querySelector("dialog[open]")||document.activeElement?.matches("input, textarea")?0:Uo()|Io())}function Vt(){Ye&&(Xr(),requestAnimationFrame(Vt))}function $t(){kr.clear(),Gt(0)}window.addEventListener("blur",$t);window.addEventListener("keydown",o=>{!Ye||o.ctrlKey||o.metaKey||o.altKey||o.target.matches?.("input, textarea")||document.querySelector("dialog[open]")||(!o.repeat&&o.code==="KeyF"&&Vr(),!o.repeat&&o.code==="KeyM"&&qt(),Kt[o.code]&&(o.target.tagName==="BUTTON"&&o.target.matches(":focus-visible")&&["Space","Enter"].includes(o.code)||(o.preventDefault(),kr.add(o.code),Xr())))});window.addEventListener("keyup",o=>{kr.delete(o.code),Xr()});document.addEventListener("click",o=>o.target.closest("button")?.blur());function Zt(o){$r=o,ie("play"),ie("sound"),ie("home",!1),document.activeElement?.blur(),Ye||(Ye=!0,Vt())}function Xt(){fr(null),Ye=!1,$r=null,$t(),document.fullscreenElement&&document.exitFullscreen().catch(()=>{}),ie("play",!1),ie("sound",!1),ie("home"),Gr()}var se=Uint8Array,ve=Uint16Array,at=Int32Array,br=new se([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Er=new se([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),et=new se([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),rn=function(o,t){for(var n=new ve(31),c=0;c<31;++c)n[c]=t+=1<<o[c-1];for(var f=new at(n[30]),c=1;c<30;++c)for(var u=n[c];u<n[c+1];++u)f[u]=u-n[c]<<5|c;return{b:n,r:f}},tn=rn(br,2),nn=tn.b,rt=tn.r;nn[28]=258,rt[258]=28;var on=rn(Er,0),Bo=on.b,Yt=on.r,tt=new ve(32768);for(Q=0;Q<32768;++Q)Me=(Q&43690)>>1|(Q&21845)<<1,Me=(Me&52428)>>2|(Me&13107)<<2,Me=(Me&61680)>>4|(Me&3855)<<4,tt[Q]=((Me&65280)>>8|(Me&255)<<8)>>1;var Me,Q,ze=(function(o,t,n){for(var c=o.length,f=0,u=new ve(t);f<c;++f)o[f]&&++u[o[f]-1];var S=new ve(t);for(f=1;f<t;++f)S[f]=S[f-1]+u[f-1]<<1;var F;if(n){F=new ve(1<<t);var x=15-t;for(f=0;f<c;++f)if(o[f])for(var O=f<<4|o[f],E=t-o[f],k=S[o[f]-1]++<<E,z=k|(1<<E)-1;k<=z;++k)F[tt[k]>>x]=O}else for(F=new ve(c),f=0;f<c;++f)o[f]&&(F[f]=tt[S[o[f]-1]++]>>15-o[f]);return F}),Ue=new se(288);for(Q=0;Q<144;++Q)Ue[Q]=8;var Q;for(Q=144;Q<256;++Q)Ue[Q]=9;var Q;for(Q=256;Q<280;++Q)Ue[Q]=7;var Q;for(Q=280;Q<288;++Q)Ue[Q]=8;var Q,dr=new se(32);for(Q=0;Q<32;++Q)dr[Q]=5;var Q,No=ze(Ue,9,0),Lo=ze(Ue,9,1),jo=ze(dr,5,0),Oo=ze(dr,5,1),Yr=function(o){for(var t=o[0],n=1;n<o.length;++n)o[n]>t&&(t=o[n]);return t},Ee=function(o,t,n){var c=t/8|0;return(o[c]|o[c+1]<<8)>>(t&7)&n},Jr=function(o,t){var n=t/8|0;return(o[n]|o[n+1]<<8|o[n+2]<<16)>>(t&7)},st=function(o){return(o+7)/8|0},Ar=function(o,t,n){return(t==null||t<0)&&(t=0),(n==null||n>o.length)&&(n=o.length),new se(o.subarray(t,n))};var Ho=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","invalid extra field","date not in range 1980-2099","filename too long","stream finishing","invalid zip data","comment too long"],he=function(o,t,n){var c=new Error(t||Ho[o]);if(c.code=o,Error.captureStackTrace&&Error.captureStackTrace(c,he),!n)throw c;return c},an=function(o,t,n,c){var f=o.length,u=c?c.length:0,S=f*8,F=!n,x=t.i,O=F||x!=2,E=t.f||0,k=t.p||0,z=t.b||0,Z=t.l,D=t.d,H=t.m,j=t.n;if(!f||E&&!Z)return F?new se(0):n.subarray(0,t.b||0);F&&(n=new se(f*3));var X=function(We){var xe=n.length;if(We>xe){var Be=new se(Math.max(xe*2,We));Be.set(n),n=Be}};do{if(!Z){E=Ee(o,k,1);var V=Ee(o,k+1,3);if(k+=3,V)if(V==1)Z=Lo,D=Oo,H=9,j=5;else if(V==2){var p=Ee(o,k,31)+257,m=Ee(o,k+10,15)+4,v=p+Ee(o,k+5,31)+1;k+=14;for(var A=new se(v),y=new se(19),w=0;w<m;++w)y[et[w]]=Ee(o,k+w*3,7);k+=m*3;for(var _=Yr(y),T=(1<<_)-1,P=ze(y,_,1),w=0;w<v;){var C=P[Ee(o,k,T)];k+=C&15;var q=C>>4;if(q<16)A[w++]=q;else{var b=0,R=0;for(q==16?(R=3+Ee(o,k,3),k+=2,b=A[w-1]):q==17?(R=3+Ee(o,k,7),k+=3):q==18&&(R=11+Ee(o,k,127),k+=7);R--;)A[w++]=b}}var K=A.subarray(0,p),$=A.subarray(p);H=Yr(K),j=Yr($),Z=ze(K,H,1),D=ze($,j,1)}else he(1);else{var q=st(k)+4,Y=o[q-4]|o[q-3]<<8,W=q+Y;if(W>f){x&&he(0);break}O&&X(z+Y),n.set(o.subarray(q,Math.min(W,q+n.length-z)),z),t.b=z+=Y,t.p=k=W*8,t.f=E;continue}if(k>S){x&&he(0);break}}O&&X(z+131072);for(var ue=(1<<H)-1,oe=(1<<j)-1,ee=k;;ee=k){var b=Z[Jr(o,k)&ue],le=b>>4;if(k+=b&15,k>S){x&&he(0);break}if(b||he(2),le<256)n[z++]=le;else if(le==256){ee=k,Z=null;break}else{var ce=le-254;if(le>264){var w=le-257,te=br[w];ce=Ee(o,k,(1<<te)-1)+nn[w],k+=te}var ge=D[Jr(o,k)&oe],De=ge>>4;ge||he(3),k+=ge&15;var $=Bo[De];if(De>3){var te=Er[De];$+=Jr(o,k)&(1<<te)-1,k+=te}if(k>S){x&&he(0);break}O&&X(z+131072);var Ce=z+ce;if(z<$){var Oe=u-$,He=Math.min($,Ce);for(Oe+z<0&&he(3);z<He;++z)n[z]=c[Oe+z]}for(;z<Ce;++z)n[z]=n[z-$]}}t.l=Z,t.p=ee,t.b=z,t.f=E,Z&&(E=1,t.m=H,t.d=D,t.n=j)}while(!E&&(O||z<n.length));return z!=n.length&&F?Ar(n,0,z):n.subarray(0,z)},Fe=function(o,t,n){n<<=t&7;var c=t/8|0;o[c]|=n,o[c+1]|=n>>8},cr=function(o,t,n){n<<=t&7;var c=t/8|0;o[c]|=n,o[c+1]|=n>>8,o[c+2]|=n>>16},Qr=function(o,t){for(var n=[],c=0;c<o.length;++c)o[c]&&n.push({s:c,f:o[c]});var f=n.length,u=n.slice();if(f<=1){var S=f&&n[0].s,F=new se(S+1);return F[S]=1,{t:F,l:1}}n.sort(function(p,m){return p.f-m.f}),n.push({s:-1,f:25001});var x=n[0],O=n[1],E=0,k=1,z=2;for(n[0]={s:-1,f:x.f+O.f,l:x,r:O};k!=f-1;)x=n[n[E].f<n[z].f?E++:z++],O=n[E!=k&&n[E].f<n[z].f?E++:z++],n[k++]={s:-1,f:x.f+O.f,l:x,r:O};for(var Z=u[0].s,c=1;c<f;++c)u[c].s>Z&&(Z=u[c].s);var D=new ve(Z+1),H=nt(n[k-1],D,0);if(H>t){var c=0,j=0,X=H-t,V=1<<X;for(u.sort(function(m,v){return D[v.s]-D[m.s]||m.f-v.f});c<f;++c){var q=u[c].s;if(D[q]>t)j+=V-(1<<H-D[q]),D[q]=t;else break}for(j>>=X;j>0;){var Y=u[c].s;D[Y]<t?j-=1<<t-D[Y]++-1:++c}for(;c>=0&&j;--c){var W=u[c].s;D[W]==t&&(--D[W],++j)}H=t}return{t:new se(D),l:H}},nt=function(o,t,n){return o.s==-1?Math.max(nt(o.l,t,n+1),nt(o.r,t,n+1)):t[o.s]=n},Jt=function(o){for(var t=o.length;t&&!o[--t];);for(var n=new ve(++t),c=0,f=o[0],u=1,S=function(x){n[c++]=x},F=1;F<=t;++F)if(o[F]==f&&F!=t)++u;else{if(!f&&u>2){for(;u>138;u-=138)S(32754);u>2&&(S(u>10?u-11<<5|28690:u-3<<5|12305),u=0)}else if(u>3){for(S(f),--u;u>6;u-=6)S(8304);u>2&&(S(u-3<<5|8208),u=0)}for(;u--;)S(f);u=1,f=o[F]}return{c:n.subarray(0,c),n:t}},hr=function(o,t){for(var n=0,c=0;c<t.length;++c)n+=o[c]*t[c];return n},sn=function(o,t,n){var c=n.length,f=st(t+2);o[f]=c,o[f+1]=c>>8,o[f+2]=o[f]^255,o[f+3]=o[f+1]^255;for(var u=0;u<c;++u)o[f+u+4]=n[u];return(f+4+c)*8},Qt=function(o,t,n,c,f,u,S,F,x,O,E){Fe(t,E++,n),++f[256];for(var k=Qr(f,15),z=k.t,Z=k.l,D=Qr(u,15),H=D.t,j=D.l,X=Jt(z),V=X.c,q=X.n,Y=Jt(H),W=Y.c,p=Y.n,m=new ve(19),v=0;v<V.length;++v)++m[V[v]&31];for(var v=0;v<W.length;++v)++m[W[v]&31];for(var A=Qr(m,7),y=A.t,w=A.l,_=19;_>4&&!y[et[_-1]];--_);var T=O+5<<3,P=hr(f,Ue)+hr(u,dr)+S,C=hr(f,z)+hr(u,H)+S+14+3*_+hr(m,y)+2*m[16]+3*m[17]+7*m[18];if(x>=0&&T<=P&&T<=C)return sn(t,E,o.subarray(x,x+O));var b,R,K,$;if(Fe(t,E,1+(C<P)),E+=2,C<P){b=ze(z,Z,0),R=z,K=ze(H,j,0),$=H;var ue=ze(y,w,0);Fe(t,E,q-257),Fe(t,E+5,p-1),Fe(t,E+10,_-4),E+=14;for(var v=0;v<_;++v)Fe(t,E+3*v,y[et[v]]);E+=3*_;for(var oe=[V,W],ee=0;ee<2;++ee)for(var le=oe[ee],v=0;v<le.length;++v){var ce=le[v]&31;Fe(t,E,ue[ce]),E+=y[ce],ce>15&&(Fe(t,E,le[v]>>5&127),E+=le[v]>>12)}}else b=No,R=Ue,K=jo,$=dr;for(var v=0;v<F;++v){var te=c[v];if(te>255){var ce=te>>18&31;cr(t,E,b[ce+257]),E+=R[ce+257],ce>7&&(Fe(t,E,te>>23&31),E+=br[ce]);var ge=te&31;cr(t,E,K[ge]),E+=$[ge],ge>3&&(cr(t,E,te>>5&8191),E+=Er[ge])}else cr(t,E,b[te]),E+=R[te]}return cr(t,E,b[256]),E+R[256]},Wo=new at([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),qo=new se(0),Ko=function(o,t,n,c,f,u){var S=u.z==null?o.length:u.z,F=new se(c+S+5*(1+Math.ceil(S/7e3))+f),x=F.subarray(c,F.length-f),O=u.l,E=(u.r||0)&7,k=u.w||0;if(t){E&&(x[0]=u.r>>3);for(var z=Wo[t-1],Z=z>>13,D=z&8191,H=(1<<n)-1,j=u.p||new ve(32768),X=u.h||new ve(H+1),V=Math.ceil(n/3),q=2*V,Y=function(qe){return(o[qe]^o[qe+1]<<V^o[qe+2]<<q)&H},W=new at(25e3),p=new ve(288),m=new ve(32),v=0,A=0,y=u.i||0,w=0,_=k;y+2<S;++y){var T=Y(y),P=y&32767,C=X[T];if(j[P]=C,X[T]=P,k<=y){var b=S-y;if((v>7e3||w>24576)&&(b>423||!O)){E=Qt(o,x,0,W,p,m,A,w,_,y-_,E),w=v=A=0,_=y;for(var R=0;R<286;++R)p[R]=0;for(var R=0;R<30;++R)m[R]=0}var K=2,$=0,ue=D,oe=P-C&32767;if(b>2&&T==Y(y-oe))for(var ee=Math.min(Z,b)-1,le=Math.min(32767,y),ce=Math.min(258,b);oe<=le&&--ue&&P!=C;){if(o[y+K]==o[y+K-oe]){for(var te=0;te<ce&&o[y+te]==o[y+te-oe];++te);if(te>K){if(K=te,$=oe,te>ee)break;for(var ge=Math.min(oe,te-2),De=0,R=0;R<ge;++R){var Ce=y-oe+R&32767,Oe=j[Ce],He=Ce-Oe&32767;He>De&&(De=He,C=Ce)}}}P=C,C=j[P],oe+=P-C&32767}if($){W[w++]=268435456|rt[K]<<18|Yt[$];var We=rt[K]&31,xe=Yt[$]&31;A+=br[We]+Er[xe],++p[257+We],++m[xe],k=y+K,++v}else W[w++]=o[y],++p[o[y]]}}for(y=Math.max(y,k);y<S;++y)W[w++]=o[y],++p[o[y]];E=Qt(o,x,O,W,p,m,A,w,_,y-_,E),O||(u.r=E&7|x[E/8|0]<<3,E-=7,u.h=X,u.p=j,u.i=y)}else{for(var Be=Math.max(S,k+O),y=k;y<Be;y+=65535){var rr=y+65535;rr>=S&&(x[E/8|0]=O,rr=S),E=sn(x,E+1,o.subarray(y,rr))}u.i=S}return Ar(F,0,c+st(E)+f)},Go=(function(){for(var o=new Int32Array(256),t=0;t<256;++t){for(var n=t,c=9;--c;)n=(n&1&&-306674912)^n>>>1;o[t]=n}return o})(),Vo=function(){var o=-1;return{p:function(t){for(var n=o,c=0;c<t.length;++c)n=Go[n&255^t[c]]^n>>>8;o=n},d:function(){return~o}}};var $o=function(o,t,n,c,f){if(!f&&(f={l:1},t.dictionary)){var u=t.dictionary.subarray(-32768),S=new se(u.length+o.length);S.set(u),S.set(o,u.length),o=S,f.w=u.length}return Ko(o,t.level==null?6:t.level,t.mem==null?f.l?Math.ceil(Math.max(8,Math.min(13,Math.log(o.length)))*1.5):20:12+t.mem,n,c,f)};var Se=function(o,t){return o[t]|o[t+1]<<8},we=function(o,t){return(o[t]|o[t+1]<<8|o[t+2]<<16|o[t+3]<<24)>>>0},ur=function(o,t){return we(o,t)+we(o,t+4)*4294967296},it=function(o,t,n){for(;n;++t)o[t]=n,n>>>=8};var Zo=function(o,t){var n=t.filename;if(o[0]=31,o[1]=139,o[2]=8,o[8]=t.level<2?4:t.level==9?2:0,o[9]=3,t.mtime!=0&&it(o,4,Math.floor(new Date(t.mtime||Date.now())/1e3)),n){o[3]=8;for(var c=0;c<=n.length;++c)o[c+10]=n.charCodeAt(c)}},Xo=function(o){(o[0]!=31||o[1]!=139||o[2]!=8)&&he(6,"invalid gzip data");var t=o[3],n=10;t&4&&(n+=(o[10]|o[11]<<8)+2);for(var c=(t>>3&1)+(t>>4&1);c>0;c-=!o[n++]);return n+(t&2)},Yo=function(o){var t=o.length;return(o[t-4]|o[t-3]<<8|o[t-2]<<16|o[t-1]<<24)>>>0},Jo=function(o){return 10+(o.filename?o.filename.length+1:0)};function Qo(o,t){return an(o,{i:2},t&&t.out,t&&t.dictionary)}function ln(o,t){t||(t={});var n=Vo(),c=o.length;n.p(o);var f=$o(o,t,Jo(t),8),u=f.length;return Zo(f,t),it(f,u-8,n.d()),it(f,u-4,c),f}function fn(o,t){var n=Xo(o),c=o.length-n-8,f=Yo(o);return(c<0||f>c*1032)&&he(6,"invalid gzip data"),an(o.subarray(n,-8),{i:2},t&&t.out||new se(f),t&&t.dictionary)}var ot=typeof TextDecoder<"u"&&new TextDecoder,ea=0;try{ot.decode(qo,{stream:!0}),ea=1}catch{}var ra=function(o){for(var t="",n=0;;){var c=o[n++],f=(c>127)+(c>223)+(c>239);if(n+f>o.length)return{s:t,r:Ar(o,n-1)};f?f==3?(c=((c&15)<<18|(o[n++]&63)<<12|(o[n++]&63)<<6|o[n++]&63)-65536,t+=String.fromCharCode(55296|c>>10,56320|c&1023)):f&1?t+=String.fromCharCode((c&31)<<6|o[n++]&63):t+=String.fromCharCode((c&15)<<12|(o[n++]&63)<<6|o[n++]&63):t+=String.fromCharCode(c)}};function en(o,t){if(t){for(var n="",c=0;c<o.length;c+=16384)n+=String.fromCharCode.apply(null,o.subarray(c,c+16384));return n}else{if(ot)return ot.decode(o);var f=ra(o),u=f.s,n=f.r;return n.length&&he(8),u}}var ta=function(o,t){return t+30+Se(o,t+26)+Se(o,t+28)},na=function(o,t,n){return t?en(o):n?n(o):en(o,!0)},ia=function(o){return new Date((o>>25)+1980,(o>>21&15)-1,o>>16&31,o>>11&31,o>>5&63,(o&31)<<1)},oa=function(o,t,n){var c=Se(o,t+28),f=Se(o,t+30),u=na(o.subarray(t+46,t+46+c),Se(o,t+8)&2048,n),S=t+46+c,F=aa(o,S,f,we(o,t+20),we(o,t+24),we(o,t+42)),x=F[0],O=F[1],E=F[2];return[Se(o,t+10),ia(we(o,t+12)),x,O,u,S+f+Se(o,t+32),we(o,t+38),E]},aa=function(o,t,n,c,f,u){var S=c==4294967295,F=f==4294967295,x=u==4294967295,O=t+n,E=S+F+x;if(E){for(;t+4<O;t+=4+Se(o,t+2))if(Se(o,t)==1)return[S?ur(o,t+4+8*F):c,F?ur(o,t+4):f,x?ur(o,t+4+8*(F+S)):u,1]}return[c,f,u,0]};function cn(o,t){for(var n=Object.create(null),c=o.length,f=c-22;we(o,f)!=101010256;--f)(f<0||c-f>65558)&&he(13);var u=Se(o,f+8),S=we(o,f+16);if(we(o,f-20)==117853008){var F=ur(o,f-12);we(o,F)==101075792&&(u=we(o,F+32),S=ur(o,F+48))}if(!u)return n;for(var x=t&&t.filter,O=t&&t.filenameDecoder,E=0;E<u;++E){var k=oa(o,S,O),z=k[0],Z=k[1],D=k[2],H=k[3],j=k[4],X=k[5],V=k[6],q=k[7],Y=ta(o,q);S=X,(S>c||Y+D>c||z==8&&H>D*1032)&&he(13),(!x||x({name:j,compression:z,mtime:Z,attrs:V,size:D,originalSize:H}))&&(z?z==8?n[j]=Qo(o.subarray(Y,Y+D),{out:new se(H)}):he(14,"unknown compression type "+z):n[j]=Ar(o,Y,Y+D))}return n}var sa="b575e4e13d04c20e2be5aeeceb189f51a7a913ddb02d7b8f14d89c4ba2850845",vn=1048576,hn="This copy doesn\u2019t match Player 1. Choose the original US Genesis release, or join by streaming.",un="Choose the Genesis ZIP or .md file from Downloads, or join by streaming.";async function dn(o){if(o.length!==vn)return!1;let t=await crypto.subtle.digest("SHA-256",o);return Array.from(new Uint8Array(t),n=>n.toString(16).padStart(2,"0")).join("")===sa}async function pn(o){if(!o?.size||o.size>12*1024*1024)throw Error(un);let t=new Uint8Array(await o.arrayBuffer());if(await dn(t))return t;if(t[0]===80&&t[1]===75){let n,c=0;try{n=Object.values(cn(t,{filter:f=>f.originalSize===vn&&++c<=6}))}catch{throw Error("This ZIP could not be read. Try the extracted .md file or join by streaming.")}for(let f of n)if(await dn(f))return f;throw Error(hn)}throw Error(t.length>65536?hn:un)}var lt;async function mn(){if(lt)return lt;let o="romdev-core-gpgx@0.15.4/wasm/genesis_plus_gx_libretro.wasm";for(let t of["https://cdn.jsdelivr.net/npm/","https://unpkg.com/"])try{let n=await fetch(t+o,{integrity:"sha384-KtUaEzM4grmCQCv4/bDpZQG5JoEY+0wHyknORYa6jFPhgaTcK6hDZYCjxJuoNxog",referrerPolicy:"no-referrer",credentials:"omit",signal:AbortSignal.timeout(12500)});if(n.ok)return lt=new Uint8Array(await n.arrayBuffer())}catch{}throw Error("Your game matches, but the emulator couldn\u2019t download. Retry or join by streaming.")}async function la(o={}){var t,n=o,c=!!globalThis.window,f=!!globalThis.WorkerGlobalScope,u=void 0;if(u){let{createRequire:e}=await import("module");var S=e(location.href)}var F=[],x="./this.program",O=(e,r)=>{throw r},E=location.href,k="";function z(e){return n.locateFile?n.locateFile(e,k):k+e}var Z,D;if(u){var H=S("fs");E.startsWith("file:")&&(k=S("path").dirname(S("url").fileURLToPath(E))+"/"),D=e=>{e=Y(e)?new URL(e):e;var r=H.readFileSync(e);return r},Z=async(e,r=!0)=>{e=Y(e)?new URL(e):e;var i=H.readFileSync(e,r?void 0:"utf8");return i},process.argv.length>1&&(x=process.argv[1].replace(/\\/g,"/")),F=process.argv.slice(2),O=(e,r)=>{throw process.exitCode=e,r}}else if(c||f){try{k=new URL(".",E).href}catch{}f&&(D=e=>{var r=new XMLHttpRequest;return r.open("GET",e,!1),r.responseType="arraybuffer",r.send(null),new Uint8Array(r.response)}),Z=async e=>{var r=await fetch(e,{credentials:"same-origin"});if(r.ok)return r.arrayBuffer();throw new Error(r.status+" : "+r.url)}}var j=console.log.bind(console),X=console.error.bind(console),V,q=!1,Y=e=>e.startsWith("file://"),W,p,m,v,A,y,w,_,T,P,C,b,R=!1;function K(){var e=pr.buffer;m=new Int8Array(e),n.HEAP16=A=new Int16Array(e),n.HEAPU8=v=new Uint8Array(e),n.HEAPU16=y=new Uint16Array(e),n.HEAP32=w=new Int32Array(e),n.HEAPU32=_=new Uint32Array(e),n.HEAPF32=T=new Float32Array(e),P=new Float64Array(e),C=new BigInt64Array(e),b=new BigUint64Array(e)}function $(){if(n.preRun)for(typeof n.preRun=="function"&&(n.preRun=[n.preRun]);n.preRun.length;)zn(n.preRun.shift());xe(qe)}function ue(){R=!0,!n.noFSInit&&!a.initialized&&a.init(),Re.init(),ar.o(),a.ignorePermissions=!1}function oe(){if(n.postRun)for(typeof n.postRun=="function"&&(n.postRun=[n.postRun]);n.postRun.length;)rr(n.postRun.shift());xe(Be)}function ee(e){n.onAbort?.(e),e="Aborted("+e+")",X(e),q=!0,e+=". Build with -sASSERTIONS for more info.";var r=new WebAssembly.RuntimeError(e);throw p?.(r),r}var le;function ce(){return n.locateFile?z("genesis_plus_gx_libretro.wasm"):new URL("genesis_plus_gx_libretro.wasm",location.href).href}function te(e){if(e==le&&V)return new Uint8Array(V);if(D)return D(e);throw"both async and sync fetching of the wasm failed"}async function ge(e){if(!V)try{var r=await Z(e);return new Uint8Array(r)}catch{}return te(e)}async function De(e,r){try{var i=await ge(e),s=await WebAssembly.instantiate(i,r);return s}catch(l){X(`failed to asynchronously prepare wasm: ${l}`),ee(l)}}async function Ce(e,r,i){if(!e&&!u)try{var s=fetch(r,{credentials:"same-origin"}),l=await WebAssembly.instantiateStreaming(s,i);return l}catch(h){X(`wasm streaming compile failed: ${h}`),X("falling back to ArrayBuffer instantiation")}return De(r,i)}function Oe(){var e={a:wo};return e}async function He(){function e(h,d){return ar=h.exports,yo(ar),K(),ar}function r(h){return e(h.instance)}var i=Oe();if(n.instantiateWasm)return new Promise((h,d)=>{n.instantiateWasm(i,(g,M)=>{h(e(g,M))})});le??=ce();var s=await Ce(V,le,i),l=r(s);return l}class We{name="ExitStatus";constructor(r){this.message=`Program terminated with exit(${r})`,this.status=r}}var xe=e=>{for(;e.length>0;)e.shift()(n)},Be=[],rr=e=>Be.push(e),qe=[],zn=e=>qe.push(e);function Tn(e,r="i8"){switch(r.endsWith("*")&&(r="*"),r){case"i1":return m[e];case"i8":return m[e];case"i16":return A[e>>1];case"i32":return w[e>>2];case"i64":return C[e>>3];case"float":return T[e>>2];case"double":return P[e>>3];case"*":return _[e>>2];default:ee(`invalid type for getValue: ${r}`)}}var Mn=!0;function Fn(e,r,i="i8"){switch(i.endsWith("*")&&(i="*"),i){case"i1":m[e]=r;break;case"i8":m[e]=r;break;case"i16":A[e>>1]=r;break;case"i32":w[e>>2]=r;break;case"i64":C[e>>3]=BigInt(r);break;case"float":T[e>>2]=r;break;case"double":P[e>>3]=r;break;case"*":_[e>>2]=r;break;default:ee(`invalid type for setValue: ${i}`)}}var tr=e=>Pt(e),nr=()=>Ct(),vr=()=>{var e=w[+de.varargs>>2];return de.varargs+=4,e},Ke=vr,re={isAbs:e=>e.charAt(0)==="/",splitPath:e=>{var r=/^(\/?|)([\s\S]*?)((?:\.{1,2}|[^\/]+?|)(\.[^.\/]*|))(?:[\/]*)$/;return r.exec(e).slice(1)},normalizeArray:(e,r)=>{for(var i=0,s=e.length-1;s>=0;s--){var l=e[s];l==="."?e.splice(s,1):l===".."?(e.splice(s,1),i++):i&&(e.splice(s,1),i--)}if(r)for(;i;i--)e.unshift("..");return e},normalize:e=>{var r=re.isAbs(e),i=e.slice(-1)==="/";return e=re.normalizeArray(e.split("/").filter(s=>!!s),!r).join("/"),!e&&!r&&(e="."),e&&i&&(e+="/"),(r?"/":"")+e},dirname:e=>{var r=re.splitPath(e),i=r[0],s=r[1];return!i&&!s?".":(s&&(s=s.slice(0,-1)),i+s)},basename:e=>e&&e.match(/([^\/]+|\/)\/*$/)[1],join:(...e)=>re.normalize(e.join("/")),join2:(e,r)=>re.normalize(e+"/"+r)},Pn=()=>{if(u){var e=S("crypto");return r=>e.randomFillSync(r)}return r=>crypto.getRandomValues(r)},yt=e=>{(yt=Pn())(e)},Ge={resolve:(...e)=>{for(var r="",i=!1,s=e.length-1;s>=-1&&!i;s--){var l=s>=0?e[s]:a.cwd();if(typeof l!="string")throw new TypeError("Arguments to path.resolve must be strings");if(!l)return"";r=l+"/"+r,i=re.isAbs(l)}return r=re.normalizeArray(r.split("/").filter(h=>!!h),!i).join("/"),(i?"/":"")+r||"."},relative:(e,r)=>{e=Ge.resolve(e).slice(1),r=Ge.resolve(r).slice(1);function i(I){for(var G=0;G<I.length&&I[G]==="";G++);for(var ne=I.length-1;ne>=0&&I[ne]==="";ne--);return G>ne?[]:I.slice(G,ne-G+1)}for(var s=i(e.split("/")),l=i(r.split("/")),h=Math.min(s.length,l.length),d=h,g=0;g<h;g++)if(s[g]!==l[g]){d=g;break}for(var M=[],g=d;g<s.length;g++)M.push("..");return M=M.concat(l.slice(d)),M.join("/")}},wt=globalThis.TextDecoder&&new TextDecoder,Dn=(e,r,i,s)=>{var l=r+i;if(s)return l;for(;e[r]&&!(r>=l);)++r;return r},Ve=(e,r=0,i,s)=>{var l=Dn(e,r,i,s);if(l-r>16&&e.buffer&&wt)return wt.decode(e.subarray(r,l));for(var h="";r<l;){var d=e[r++];if(!(d&128)){h+=String.fromCharCode(d);continue}var g=e[r++]&63;if((d&224)==192){h+=String.fromCharCode((d&31)<<6|g);continue}var M=e[r++]&63;if((d&240)==224?d=(d&15)<<12|g<<6|M:d=(d&7)<<18|g<<12|M<<6|e[r++]&63,d<65536)h+=String.fromCharCode(d);else{var I=d-65536;h+=String.fromCharCode(55296|I>>10,56320|I&1023)}}return h},xr=[],Rr=e=>{for(var r=0,i=0;i<e.length;++i){var s=e.charCodeAt(i);s<=127?r++:s<=2047?r+=2:s>=55296&&s<=57343?(r+=4,++i):r+=3}return r},_t=(e,r,i,s)=>{if(!(s>0))return 0;for(var l=i,h=i+s-1,d=0;d<e.length;++d){var g=e.codePointAt(d);if(g<=127){if(i>=h)break;r[i++]=g}else if(g<=2047){if(i+1>=h)break;r[i++]=192|g>>6,r[i++]=128|g&63}else if(g<=65535){if(i+2>=h)break;r[i++]=224|g>>12,r[i++]=128|g>>6&63,r[i++]=128|g&63}else{if(i+3>=h)break;r[i++]=240|g>>18,r[i++]=128|g>>12&63,r[i++]=128|g>>6&63,r[i++]=128|g&63,d++}}return r[i]=0,i-l},Ur=(e,r,i)=>{var s=i>0?i:Rr(e)+1,l=new Array(s),h=_t(e,l,0,l.length);return r&&(l.length=h),l},Cn=()=>{if(!xr.length){var e=null;if(u){var r=256,i=Buffer.alloc(r),s=0,l=process.stdin.fd;try{s=H.readSync(l,i,0,r)}catch(h){if(h.toString().includes("EOF"))s=0;else throw h}s>0&&(e=i.slice(0,s).toString("utf-8"))}else globalThis.window?.prompt&&(e=window.prompt("Input: "),e!==null&&(e+=`
+`));if(!e)return null;xr=Ur(e,!0)}return xr.shift()},Re={ttys:[],init(){},shutdown(){},register(e,r){Re.ttys[e]={input:[],output:[],ops:r},a.registerDevice(e,Re.stream_ops)},stream_ops:{open(e){var r=Re.ttys[e.node.rdev];if(!r)throw new a.ErrnoError(43);e.tty=r,e.seekable=!1},close(e){e.tty.ops.fsync(e.tty)},fsync(e){e.tty.ops.fsync(e.tty)},read(e,r,i,s,l){if(!e.tty||!e.tty.ops.get_char)throw new a.ErrnoError(60);for(var h=0,d=0;d<s;d++){var g;try{g=e.tty.ops.get_char(e.tty)}catch{throw new a.ErrnoError(29)}if(g===void 0&&h===0)throw new a.ErrnoError(6);if(g==null)break;h++,r[i+d]=g}return h&&(e.node.atime=Date.now()),h},write(e,r,i,s,l){if(!e.tty||!e.tty.ops.put_char)throw new a.ErrnoError(60);try{for(var h=0;h<s;h++)e.tty.ops.put_char(e.tty,r[i+h])}catch{throw new a.ErrnoError(29)}return s&&(e.node.mtime=e.node.ctime=Date.now()),h}},default_tty_ops:{get_char(e){return Cn()},put_char(e,r){r===null||r===10?(j(Ve(e.output)),e.output=[]):r!=0&&e.output.push(r)},fsync(e){e.output?.length>0&&(j(Ve(e.output)),e.output=[])},ioctl_tcgets(e){return{c_iflag:25856,c_oflag:5,c_cflag:191,c_lflag:35387,c_cc:[3,28,127,21,4,0,1,0,17,19,26,0,18,15,23,22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},ioctl_tcsets(e,r,i){return 0},ioctl_tiocgwinsz(e){return[24,80]}},default_tty1_ops:{put_char(e,r){r===null||r===10?(X(Ve(e.output)),e.output=[]):r!=0&&e.output.push(r)},fsync(e){e.output?.length>0&&(X(Ve(e.output)),e.output=[])}}},kt=e=>{ee()},B={ops_table:null,mount(e){return B.createNode(null,"/",16895,0)},createNode(e,r,i,s){if(a.isBlkdev(i)||a.isFIFO(i))throw new a.ErrnoError(63);B.ops_table||={dir:{node:{getattr:B.node_ops.getattr,setattr:B.node_ops.setattr,lookup:B.node_ops.lookup,mknod:B.node_ops.mknod,rename:B.node_ops.rename,unlink:B.node_ops.unlink,rmdir:B.node_ops.rmdir,readdir:B.node_ops.readdir,symlink:B.node_ops.symlink},stream:{llseek:B.stream_ops.llseek}},file:{node:{getattr:B.node_ops.getattr,setattr:B.node_ops.setattr},stream:{llseek:B.stream_ops.llseek,read:B.stream_ops.read,write:B.stream_ops.write,mmap:B.stream_ops.mmap,msync:B.stream_ops.msync}},link:{node:{getattr:B.node_ops.getattr,setattr:B.node_ops.setattr,readlink:B.node_ops.readlink},stream:{}},chrdev:{node:{getattr:B.node_ops.getattr,setattr:B.node_ops.setattr},stream:a.chrdev_stream_ops}};var l=a.createNode(e,r,i,s);return a.isDir(l.mode)?(l.node_ops=B.ops_table.dir.node,l.stream_ops=B.ops_table.dir.stream,l.contents={}):a.isFile(l.mode)?(l.node_ops=B.ops_table.file.node,l.stream_ops=B.ops_table.file.stream,l.usedBytes=0,l.contents=null):a.isLink(l.mode)?(l.node_ops=B.ops_table.link.node,l.stream_ops=B.ops_table.link.stream):a.isChrdev(l.mode)&&(l.node_ops=B.ops_table.chrdev.node,l.stream_ops=B.ops_table.chrdev.stream),l.atime=l.mtime=l.ctime=Date.now(),e&&(e.contents[r]=l,e.atime=e.mtime=e.ctime=l.atime),l},getFileDataAsTypedArray(e){return e.contents?e.contents.subarray?e.contents.subarray(0,e.usedBytes):new Uint8Array(e.contents):new Uint8Array(0)},expandFileStorage(e,r){var i=e.contents?e.contents.length:0;if(!(i>=r)){var s=1024*1024;r=Math.max(r,i*(i<s?2:1.125)>>>0),i!=0&&(r=Math.max(r,256));var l=e.contents;e.contents=new Uint8Array(r),e.usedBytes>0&&e.contents.set(l.subarray(0,e.usedBytes),0)}},resizeFileStorage(e,r){if(e.usedBytes!=r)if(r==0)e.contents=null,e.usedBytes=0;else{var i=e.contents;e.contents=new Uint8Array(r),i&&e.contents.set(i.subarray(0,Math.min(r,e.usedBytes))),e.usedBytes=r}},node_ops:{getattr(e){var r={};return r.dev=a.isChrdev(e.mode)?e.id:1,r.ino=e.id,r.mode=e.mode,r.nlink=1,r.uid=0,r.gid=0,r.rdev=e.rdev,a.isDir(e.mode)?r.size=4096:a.isFile(e.mode)?r.size=e.usedBytes:a.isLink(e.mode)?r.size=e.link.length:r.size=0,r.atime=new Date(e.atime),r.mtime=new Date(e.mtime),r.ctime=new Date(e.ctime),r.blksize=4096,r.blocks=Math.ceil(r.size/r.blksize),r},setattr(e,r){for(let i of["mode","atime","mtime","ctime"])r[i]!=null&&(e[i]=r[i]);r.size!==void 0&&B.resizeFileStorage(e,r.size)},lookup(e,r){throw B.doesNotExistError||(B.doesNotExistError=new a.ErrnoError(44),B.doesNotExistError.stack="<generic error, no stack>"),B.doesNotExistError},mknod(e,r,i,s){return B.createNode(e,r,i,s)},rename(e,r,i){var s;try{s=a.lookupNode(r,i)}catch{}if(s){if(a.isDir(e.mode))for(var l in s.contents)throw new a.ErrnoError(55);a.hashRemoveNode(s)}delete e.parent.contents[e.name],r.contents[i]=e,e.name=i,r.ctime=r.mtime=e.parent.ctime=e.parent.mtime=Date.now()},unlink(e,r){delete e.contents[r],e.ctime=e.mtime=Date.now()},rmdir(e,r){var i=a.lookupNode(e,r);for(var s in i.contents)throw new a.ErrnoError(55);delete e.contents[r],e.ctime=e.mtime=Date.now()},readdir(e){return[".","..",...Object.keys(e.contents)]},symlink(e,r,i){var s=B.createNode(e,r,41471,0);return s.link=i,s},readlink(e){if(!a.isLink(e.mode))throw new a.ErrnoError(28);return e.link}},stream_ops:{read(e,r,i,s,l){var h=e.node.contents;if(l>=e.node.usedBytes)return 0;var d=Math.min(e.node.usedBytes-l,s);if(d>8&&h.subarray)r.set(h.subarray(l,l+d),i);else for(var g=0;g<d;g++)r[i+g]=h[l+g];return d},write(e,r,i,s,l,h){if(r.buffer===m.buffer&&(h=!1),!s)return 0;var d=e.node;if(d.mtime=d.ctime=Date.now(),r.subarray&&(!d.contents||d.contents.subarray)){if(h)return d.contents=r.subarray(i,i+s),d.usedBytes=s,s;if(d.usedBytes===0&&l===0)return d.contents=r.slice(i,i+s),d.usedBytes=s,s;if(l+s<=d.usedBytes)return d.contents.set(r.subarray(i,i+s),l),s}if(B.expandFileStorage(d,l+s),d.contents.subarray&&r.subarray)d.contents.set(r.subarray(i,i+s),l);else for(var g=0;g<s;g++)d.contents[l+g]=r[i+g];return d.usedBytes=Math.max(d.usedBytes,l+s),s},llseek(e,r,i){var s=r;if(i===1?s+=e.position:i===2&&a.isFile(e.node.mode)&&(s+=e.node.usedBytes),s<0)throw new a.ErrnoError(28);return s},mmap(e,r,i,s,l){if(!a.isFile(e.node.mode))throw new a.ErrnoError(43);var h,d,g=e.node.contents;if(!(l&2)&&g&&g.buffer===m.buffer)d=!1,h=g.byteOffset;else{if(d=!0,h=kt(r),!h)throw new a.ErrnoError(48);g&&((i>0||i+r<g.length)&&(g.subarray?g=g.subarray(i,i+r):g=Array.prototype.slice.call(g,i,i+r)),m.set(g,h))}return{ptr:h,allocated:d}},msync(e,r,i,s,l){return B.stream_ops.write(e,r,0,s,i,!1),0}}},xn=e=>{var r={r:0,"r+":2,w:577,"w+":578,a:1089,"a+":1090},i=r[e];if(typeof i>"u")throw new Error(`Unknown file open mode: ${e}`);return i},Ir=(e,r)=>{var i=0;return e&&(i|=365),r&&(i|=146),i},Rn=async e=>{var r=await Z(e);return new Uint8Array(r)},Un=(...e)=>a.createDataFile(...e),In=e=>e,Ne=0,ir=null,Bn=e=>{if(Ne--,n.monitorRunDependencies?.(Ne),Ne==0&&ir){var r=ir;ir=null,r()}},Nn=e=>{Ne++,n.monitorRunDependencies?.(Ne)},bt=[],Ln=async(e,r)=>{typeof Browser<"u"&&Browser.init();for(var i of bt)if(i.canHandle(r))return i.handle(e,r);return e},Et=async(e,r,i,s,l,h,d,g)=>{var M=r?Ge.resolve(re.join2(e,r)):e,I=In(`cp ${M}`);Nn(I);try{var G=i;typeof i=="string"&&(G=await Rn(i)),G=await Ln(G,M),g?.(),h||Un(e,r,G,s,l,d)}finally{Bn(I)}},jn=(e,r,i,s,l,h,d,g,M,I)=>{Et(e,r,i,s,l,g,M,I).then(h).catch(d)},a={root:null,mounts:[],devices:{},streams:[],nextInode:1,nameTable:null,currentPath:"/",initialized:!1,ignorePermissions:!0,filesystems:null,syncFSRequests:0,readFiles:{},ErrnoError:class{name="ErrnoError";constructor(e){this.errno=e}},FSStream:class{shared={};get object(){return this.node}set object(e){this.node=e}get isRead(){return(this.flags&2097155)!==1}get isWrite(){return(this.flags&2097155)!==0}get isAppend(){return this.flags&1024}get flags(){return this.shared.flags}set flags(e){this.shared.flags=e}get position(){return this.shared.position}set position(e){this.shared.position=e}},FSNode:class{node_ops={};stream_ops={};readMode=365;writeMode=146;mounted=null;constructor(e,r,i,s){e||(e=this),this.parent=e,this.mount=e.mount,this.id=a.nextInode++,this.name=r,this.mode=i,this.rdev=s,this.atime=this.mtime=this.ctime=Date.now()}get read(){return(this.mode&this.readMode)===this.readMode}set read(e){e?this.mode|=this.readMode:this.mode&=~this.readMode}get write(){return(this.mode&this.writeMode)===this.writeMode}set write(e){e?this.mode|=this.writeMode:this.mode&=~this.writeMode}get isFolder(){return a.isDir(this.mode)}get isDevice(){return a.isChrdev(this.mode)}},lookupPath(e,r={}){if(!e)throw new a.ErrnoError(44);r.follow_mount??=!0,re.isAbs(e)||(e=a.cwd()+"/"+e);e:for(var i=0;i<40;i++){for(var s=e.split("/").filter(I=>!!I),l=a.root,h="/",d=0;d<s.length;d++){var g=d===s.length-1;if(g&&r.parent)break;if(s[d]!=="."){if(s[d]===".."){if(h=re.dirname(h),a.isRoot(l)){e=h+"/"+s.slice(d+1).join("/"),i--;continue e}else l=l.parent;continue}h=re.join2(h,s[d]);try{l=a.lookupNode(l,s[d])}catch(I){if(I?.errno===44&&g&&r.noent_okay)return{path:h};throw I}if(a.isMountpoint(l)&&(!g||r.follow_mount)&&(l=l.mounted.root),a.isLink(l.mode)&&(!g||r.follow)){if(!l.node_ops.readlink)throw new a.ErrnoError(52);var M=l.node_ops.readlink(l);re.isAbs(M)||(M=re.dirname(h)+"/"+M),e=M+"/"+s.slice(d+1).join("/");continue e}}}return{path:h,node:l}}throw new a.ErrnoError(32)},getPath(e){for(var r;;){if(a.isRoot(e)){var i=e.mount.mountpoint;return r?i[i.length-1]!=="/"?`${i}/${r}`:i+r:i}r=r?`${e.name}/${r}`:e.name,e=e.parent}},hashName(e,r){for(var i=0,s=0;s<r.length;s++)i=(i<<5)-i+r.charCodeAt(s)|0;return(e+i>>>0)%a.nameTable.length},hashAddNode(e){var r=a.hashName(e.parent.id,e.name);e.name_next=a.nameTable[r],a.nameTable[r]=e},hashRemoveNode(e){var r=a.hashName(e.parent.id,e.name);if(a.nameTable[r]===e)a.nameTable[r]=e.name_next;else for(var i=a.nameTable[r];i;){if(i.name_next===e){i.name_next=e.name_next;break}i=i.name_next}},lookupNode(e,r){var i=a.mayLookup(e);if(i)throw new a.ErrnoError(i);for(var s=a.hashName(e.id,r),l=a.nameTable[s];l;l=l.name_next){var h=l.name;if(l.parent.id===e.id&&h===r)return l}return a.lookup(e,r)},createNode(e,r,i,s){var l=new a.FSNode(e,r,i,s);return a.hashAddNode(l),l},destroyNode(e){a.hashRemoveNode(e)},isRoot(e){return e===e.parent},isMountpoint(e){return!!e.mounted},isFile(e){return(e&61440)===32768},isDir(e){return(e&61440)===16384},isLink(e){return(e&61440)===40960},isChrdev(e){return(e&61440)===8192},isBlkdev(e){return(e&61440)===24576},isFIFO(e){return(e&61440)===4096},isSocket(e){return(e&49152)===49152},flagsToPermissionString(e){var r=["r","w","rw"][e&3];return e&512&&(r+="w"),r},nodePermissions(e,r){return a.ignorePermissions?0:r.includes("r")&&!(e.mode&292)||r.includes("w")&&!(e.mode&146)||r.includes("x")&&!(e.mode&73)?2:0},mayLookup(e){if(!a.isDir(e.mode))return 54;var r=a.nodePermissions(e,"x");return r||(e.node_ops.lookup?0:2)},mayCreate(e,r){if(!a.isDir(e.mode))return 54;try{var i=a.lookupNode(e,r);return 20}catch{}return a.nodePermissions(e,"wx")},mayDelete(e,r,i){var s;try{s=a.lookupNode(e,r)}catch(h){return h.errno}var l=a.nodePermissions(e,"wx");if(l)return l;if(i){if(!a.isDir(s.mode))return 54;if(a.isRoot(s)||a.getPath(s)===a.cwd())return 10}else if(a.isDir(s.mode))return 31;return 0},mayOpen(e,r){return e?a.isLink(e.mode)?32:a.isDir(e.mode)&&(a.flagsToPermissionString(r)!=="r"||r&576)?31:a.nodePermissions(e,a.flagsToPermissionString(r)):44},checkOpExists(e,r){if(!e)throw new a.ErrnoError(r);return e},MAX_OPEN_FDS:4096,nextfd(){for(var e=0;e<=a.MAX_OPEN_FDS;e++)if(!a.streams[e])return e;throw new a.ErrnoError(33)},getStreamChecked(e){var r=a.getStream(e);if(!r)throw new a.ErrnoError(8);return r},getStream:e=>a.streams[e],createStream(e,r=-1){return e=Object.assign(new a.FSStream,e),r==-1&&(r=a.nextfd()),e.fd=r,a.streams[r]=e,e},closeStream(e){a.streams[e]=null},dupStream(e,r=-1){var i=a.createStream(e,r);return i.stream_ops?.dup?.(i),i},doSetAttr(e,r,i){var s=e?.stream_ops.setattr,l=s?e:r;s??=r.node_ops.setattr,a.checkOpExists(s,63),s(l,i)},chrdev_stream_ops:{open(e){var r=a.getDevice(e.node.rdev);e.stream_ops=r.stream_ops,e.stream_ops.open?.(e)},llseek(){throw new a.ErrnoError(70)}},major:e=>e>>8,minor:e=>e&255,makedev:(e,r)=>e<<8|r,registerDevice(e,r){a.devices[e]={stream_ops:r}},getDevice:e=>a.devices[e],getMounts(e){for(var r=[],i=[e];i.length;){var s=i.pop();r.push(s),i.push(...s.mounts)}return r},syncfs(e,r){typeof e=="function"&&(r=e,e=!1),a.syncFSRequests++,a.syncFSRequests>1&&X(`warning: ${a.syncFSRequests} FS.syncfs operations in flight at once, probably just doing extra work`);var i=a.getMounts(a.root.mount),s=0;function l(d){return a.syncFSRequests--,r(d)}function h(d){if(d)return h.errored?void 0:(h.errored=!0,l(d));++s>=i.length&&l(null)}i.forEach(d=>{if(!d.type.syncfs)return h(null);d.type.syncfs(d,e,h)})},mount(e,r,i){var s=i==="/",l=!i,h;if(s&&a.root)throw new a.ErrnoError(10);if(!s&&!l){var d=a.lookupPath(i,{follow_mount:!1});if(i=d.path,h=d.node,a.isMountpoint(h))throw new a.ErrnoError(10);if(!a.isDir(h.mode))throw new a.ErrnoError(54)}var g={type:e,opts:r,mountpoint:i,mounts:[]},M=e.mount(g);return M.mount=g,g.root=M,s?a.root=M:h&&(h.mounted=g,h.mount&&h.mount.mounts.push(g)),M},unmount(e){var r=a.lookupPath(e,{follow_mount:!1});if(!a.isMountpoint(r.node))throw new a.ErrnoError(28);var i=r.node,s=i.mounted,l=a.getMounts(s);Object.keys(a.nameTable).forEach(d=>{for(var g=a.nameTable[d];g;){var M=g.name_next;l.includes(g.mount)&&a.destroyNode(g),g=M}}),i.mounted=null;var h=i.mount.mounts.indexOf(s);i.mount.mounts.splice(h,1)},lookup(e,r){return e.node_ops.lookup(e,r)},mknod(e,r,i){var s=a.lookupPath(e,{parent:!0}),l=s.node,h=re.basename(e);if(!h)throw new a.ErrnoError(28);if(h==="."||h==="..")throw new a.ErrnoError(20);var d=a.mayCreate(l,h);if(d)throw new a.ErrnoError(d);if(!l.node_ops.mknod)throw new a.ErrnoError(63);return l.node_ops.mknod(l,h,r,i)},statfs(e){return a.statfsNode(a.lookupPath(e,{follow:!0}).node)},statfsStream(e){return a.statfsNode(e.node)},statfsNode(e){var r={bsize:4096,frsize:4096,blocks:1e6,bfree:5e5,bavail:5e5,files:a.nextInode,ffree:a.nextInode-1,fsid:42,flags:2,namelen:255};return e.node_ops.statfs&&Object.assign(r,e.node_ops.statfs(e.mount.opts.root)),r},create(e,r=438){return r&=4095,r|=32768,a.mknod(e,r,0)},mkdir(e,r=511){return r&=1023,r|=16384,a.mknod(e,r,0)},mkdirTree(e,r){var i=e.split("/"),s="";for(var l of i)if(l){(s||re.isAbs(e))&&(s+="/"),s+=l;try{a.mkdir(s,r)}catch(h){if(h.errno!=20)throw h}}},mkdev(e,r,i){return typeof i>"u"&&(i=r,r=438),r|=8192,a.mknod(e,r,i)},symlink(e,r){if(!Ge.resolve(e))throw new a.ErrnoError(44);var i=a.lookupPath(r,{parent:!0}),s=i.node;if(!s)throw new a.ErrnoError(44);var l=re.basename(r),h=a.mayCreate(s,l);if(h)throw new a.ErrnoError(h);if(!s.node_ops.symlink)throw new a.ErrnoError(63);return s.node_ops.symlink(s,l,e)},rename(e,r){var i=re.dirname(e),s=re.dirname(r),l=re.basename(e),h=re.basename(r),d,g,M;if(d=a.lookupPath(e,{parent:!0}),g=d.node,d=a.lookupPath(r,{parent:!0}),M=d.node,!g||!M)throw new a.ErrnoError(44);if(g.mount!==M.mount)throw new a.ErrnoError(75);var I=a.lookupNode(g,l),G=Ge.relative(e,s);if(G.charAt(0)!==".")throw new a.ErrnoError(28);if(G=Ge.relative(r,i),G.charAt(0)!==".")throw new a.ErrnoError(55);var ne;try{ne=a.lookupNode(M,h)}catch{}if(I!==ne){var J=a.isDir(I.mode),U=a.mayDelete(g,l,J);if(U)throw new a.ErrnoError(U);if(U=ne?a.mayDelete(M,h,J):a.mayCreate(M,h),U)throw new a.ErrnoError(U);if(!g.node_ops.rename)throw new a.ErrnoError(63);if(a.isMountpoint(I)||ne&&a.isMountpoint(ne))throw new a.ErrnoError(10);if(M!==g&&(U=a.nodePermissions(g,"w"),U))throw new a.ErrnoError(U);a.hashRemoveNode(I);try{g.node_ops.rename(I,M,h),I.parent=M}catch(N){throw N}finally{a.hashAddNode(I)}}},rmdir(e){var r=a.lookupPath(e,{parent:!0}),i=r.node,s=re.basename(e),l=a.lookupNode(i,s),h=a.mayDelete(i,s,!0);if(h)throw new a.ErrnoError(h);if(!i.node_ops.rmdir)throw new a.ErrnoError(63);if(a.isMountpoint(l))throw new a.ErrnoError(10);i.node_ops.rmdir(i,s),a.destroyNode(l)},readdir(e){var r=a.lookupPath(e,{follow:!0}),i=r.node,s=a.checkOpExists(i.node_ops.readdir,54);return s(i)},unlink(e){var r=a.lookupPath(e,{parent:!0}),i=r.node;if(!i)throw new a.ErrnoError(44);var s=re.basename(e),l=a.lookupNode(i,s),h=a.mayDelete(i,s,!1);if(h)throw new a.ErrnoError(h);if(!i.node_ops.unlink)throw new a.ErrnoError(63);if(a.isMountpoint(l))throw new a.ErrnoError(10);i.node_ops.unlink(i,s),a.destroyNode(l)},readlink(e){var r=a.lookupPath(e),i=r.node;if(!i)throw new a.ErrnoError(44);if(!i.node_ops.readlink)throw new a.ErrnoError(28);return i.node_ops.readlink(i)},stat(e,r){var i=a.lookupPath(e,{follow:!r}),s=i.node,l=a.checkOpExists(s.node_ops.getattr,63);return l(s)},fstat(e){var r=a.getStreamChecked(e),i=r.node,s=r.stream_ops.getattr,l=s?r:i;return s??=i.node_ops.getattr,a.checkOpExists(s,63),s(l)},lstat(e){return a.stat(e,!0)},doChmod(e,r,i,s){a.doSetAttr(e,r,{mode:i&4095|r.mode&-4096,ctime:Date.now(),dontFollow:s})},chmod(e,r,i){var s;if(typeof e=="string"){var l=a.lookupPath(e,{follow:!i});s=l.node}else s=e;a.doChmod(null,s,r,i)},lchmod(e,r){a.chmod(e,r,!0)},fchmod(e,r){var i=a.getStreamChecked(e);a.doChmod(i,i.node,r,!1)},doChown(e,r,i){a.doSetAttr(e,r,{timestamp:Date.now(),dontFollow:i})},chown(e,r,i,s){var l;if(typeof e=="string"){var h=a.lookupPath(e,{follow:!s});l=h.node}else l=e;a.doChown(null,l,s)},lchown(e,r,i){a.chown(e,r,i,!0)},fchown(e,r,i){var s=a.getStreamChecked(e);a.doChown(s,s.node,!1)},doTruncate(e,r,i){if(a.isDir(r.mode))throw new a.ErrnoError(31);if(!a.isFile(r.mode))throw new a.ErrnoError(28);var s=a.nodePermissions(r,"w");if(s)throw new a.ErrnoError(s);a.doSetAttr(e,r,{size:i,timestamp:Date.now()})},truncate(e,r){if(r<0)throw new a.ErrnoError(28);var i;if(typeof e=="string"){var s=a.lookupPath(e,{follow:!0});i=s.node}else i=e;a.doTruncate(null,i,r)},ftruncate(e,r){var i=a.getStreamChecked(e);if(r<0||(i.flags&2097155)===0)throw new a.ErrnoError(28);a.doTruncate(i,i.node,r)},utime(e,r,i){var s=a.lookupPath(e,{follow:!0}),l=s.node,h=a.checkOpExists(l.node_ops.setattr,63);h(l,{atime:r,mtime:i})},open(e,r,i=438){if(e==="")throw new a.ErrnoError(44);r=typeof r=="string"?xn(r):r,r&64?i=i&4095|32768:i=0;var s,l;if(typeof e=="object")s=e;else{l=e.endsWith("/");var h=a.lookupPath(e,{follow:!(r&131072),noent_okay:!0});s=h.node,e=h.path}var d=!1;if(r&64)if(s){if(r&128)throw new a.ErrnoError(20)}else{if(l)throw new a.ErrnoError(31);s=a.mknod(e,i|511,0),d=!0}if(!s)throw new a.ErrnoError(44);if(a.isChrdev(s.mode)&&(r&=-513),r&65536&&!a.isDir(s.mode))throw new a.ErrnoError(54);if(!d){var g=a.mayOpen(s,r);if(g)throw new a.ErrnoError(g)}r&512&&!d&&a.truncate(s,0),r&=-131713;var M=a.createStream({node:s,path:a.getPath(s),flags:r,seekable:!0,position:0,stream_ops:s.stream_ops,ungotten:[],error:!1});return M.stream_ops.open&&M.stream_ops.open(M),d&&a.chmod(s,i&511),n.logReadFiles&&!(r&1)&&(e in a.readFiles||(a.readFiles[e]=1)),M},close(e){if(a.isClosed(e))throw new a.ErrnoError(8);e.getdents&&(e.getdents=null);try{e.stream_ops.close&&e.stream_ops.close(e)}catch(r){throw r}finally{a.closeStream(e.fd)}e.fd=null},isClosed(e){return e.fd===null},llseek(e,r,i){if(a.isClosed(e))throw new a.ErrnoError(8);if(!e.seekable||!e.stream_ops.llseek)throw new a.ErrnoError(70);if(i!=0&&i!=1&&i!=2)throw new a.ErrnoError(28);return e.position=e.stream_ops.llseek(e,r,i),e.ungotten=[],e.position},read(e,r,i,s,l){if(s<0||l<0)throw new a.ErrnoError(28);if(a.isClosed(e))throw new a.ErrnoError(8);if((e.flags&2097155)===1)throw new a.ErrnoError(8);if(a.isDir(e.node.mode))throw new a.ErrnoError(31);if(!e.stream_ops.read)throw new a.ErrnoError(28);var h=typeof l<"u";if(!h)l=e.position;else if(!e.seekable)throw new a.ErrnoError(70);var d=e.stream_ops.read(e,r,i,s,l);return h||(e.position+=d),d},write(e,r,i,s,l,h){if(s<0||l<0)throw new a.ErrnoError(28);if(a.isClosed(e))throw new a.ErrnoError(8);if((e.flags&2097155)===0)throw new a.ErrnoError(8);if(a.isDir(e.node.mode))throw new a.ErrnoError(31);if(!e.stream_ops.write)throw new a.ErrnoError(28);e.seekable&&e.flags&1024&&a.llseek(e,0,2);var d=typeof l<"u";if(!d)l=e.position;else if(!e.seekable)throw new a.ErrnoError(70);var g=e.stream_ops.write(e,r,i,s,l,h);return d||(e.position+=g),g},mmap(e,r,i,s,l){if((s&2)!==0&&(l&2)===0&&(e.flags&2097155)!==2)throw new a.ErrnoError(2);if((e.flags&2097155)===1)throw new a.ErrnoError(2);if(!e.stream_ops.mmap)throw new a.ErrnoError(43);if(!r)throw new a.ErrnoError(28);return e.stream_ops.mmap(e,r,i,s,l)},msync(e,r,i,s,l){return e.stream_ops.msync?e.stream_ops.msync(e,r,i,s,l):0},ioctl(e,r,i){if(!e.stream_ops.ioctl)throw new a.ErrnoError(59);return e.stream_ops.ioctl(e,r,i)},readFile(e,r={}){r.flags=r.flags||0,r.encoding=r.encoding||"binary",r.encoding!=="utf8"&&r.encoding!=="binary"&&ee(`Invalid encoding type "${r.encoding}"`);var i=a.open(e,r.flags),s=a.stat(e),l=s.size,h=new Uint8Array(l);return a.read(i,h,0,l,0),r.encoding==="utf8"&&(h=Ve(h)),a.close(i),h},writeFile(e,r,i={}){i.flags=i.flags||577;var s=a.open(e,i.flags,i.mode);typeof r=="string"&&(r=new Uint8Array(Ur(r,!0))),ArrayBuffer.isView(r)?a.write(s,r,0,r.byteLength,void 0,i.canOwn):ee("Unsupported data type"),a.close(s)},cwd:()=>a.currentPath,chdir(e){var r=a.lookupPath(e,{follow:!0});if(r.node===null)throw new a.ErrnoError(44);if(!a.isDir(r.node.mode))throw new a.ErrnoError(54);var i=a.nodePermissions(r.node,"x");if(i)throw new a.ErrnoError(i);a.currentPath=r.path},createDefaultDirectories(){a.mkdir("/tmp"),a.mkdir("/home"),a.mkdir("/home/web_user")},createDefaultDevices(){a.mkdir("/dev"),a.registerDevice(a.makedev(1,3),{read:()=>0,write:(s,l,h,d,g)=>d,llseek:()=>0}),a.mkdev("/dev/null",a.makedev(1,3)),Re.register(a.makedev(5,0),Re.default_tty_ops),Re.register(a.makedev(6,0),Re.default_tty1_ops),a.mkdev("/dev/tty",a.makedev(5,0)),a.mkdev("/dev/tty1",a.makedev(6,0));var e=new Uint8Array(1024),r=0,i=()=>(r===0&&(yt(e),r=e.byteLength),e[--r]);a.createDevice("/dev","random",i),a.createDevice("/dev","urandom",i),a.mkdir("/dev/shm"),a.mkdir("/dev/shm/tmp")},createSpecialDirectories(){a.mkdir("/proc");var e=a.mkdir("/proc/self");a.mkdir("/proc/self/fd"),a.mount({mount(){var r=a.createNode(e,"fd",16895,73);return r.stream_ops={llseek:B.stream_ops.llseek},r.node_ops={lookup(i,s){var l=+s,h=a.getStreamChecked(l),d={parent:null,mount:{mountpoint:"fake"},node_ops:{readlink:()=>h.path},id:l+1};return d.parent=d,d},readdir(){return Array.from(a.streams.entries()).filter(([i,s])=>s).map(([i,s])=>i.toString())}},r}},{},"/proc/self/fd")},createStandardStreams(e,r,i){e?a.createDevice("/dev","stdin",e):a.symlink("/dev/tty","/dev/stdin"),r?a.createDevice("/dev","stdout",null,r):a.symlink("/dev/tty","/dev/stdout"),i?a.createDevice("/dev","stderr",null,i):a.symlink("/dev/tty1","/dev/stderr");var s=a.open("/dev/stdin",0),l=a.open("/dev/stdout",1),h=a.open("/dev/stderr",1)},staticInit(){a.nameTable=new Array(4096),a.mount(B,{},"/"),a.createDefaultDirectories(),a.createDefaultDevices(),a.createSpecialDirectories(),a.filesystems={MEMFS:B}},init(e,r,i){a.initialized=!0,e??=n.stdin,r??=n.stdout,i??=n.stderr,a.createStandardStreams(e,r,i)},quit(){a.initialized=!1;for(var e of a.streams)e&&a.close(e)},findObject(e,r){var i=a.analyzePath(e,r);return i.exists?i.object:null},analyzePath(e,r){try{var i=a.lookupPath(e,{follow:!r});e=i.path}catch{}var s={isRoot:!1,exists:!1,error:0,name:null,path:null,object:null,parentExists:!1,parentPath:null,parentObject:null};try{var i=a.lookupPath(e,{parent:!0});s.parentExists=!0,s.parentPath=i.path,s.parentObject=i.node,s.name=re.basename(e),i=a.lookupPath(e,{follow:!r}),s.exists=!0,s.path=i.path,s.object=i.node,s.name=i.node.name,s.isRoot=i.path==="/"}catch(l){s.error=l.errno}return s},createPath(e,r,i,s){e=typeof e=="string"?e:a.getPath(e);for(var l=r.split("/").reverse();l.length;){var h=l.pop();if(h){var d=re.join2(e,h);try{a.mkdir(d)}catch(g){if(g.errno!=20)throw g}e=d}}return d},createFile(e,r,i,s,l){var h=re.join2(typeof e=="string"?e:a.getPath(e),r),d=Ir(s,l);return a.create(h,d)},createDataFile(e,r,i,s,l,h){var d=r;e&&(e=typeof e=="string"?e:a.getPath(e),d=r?re.join2(e,r):e);var g=Ir(s,l),M=a.create(d,g);if(i){if(typeof i=="string"){for(var I=new Array(i.length),G=0,ne=i.length;G<ne;++G)I[G]=i.charCodeAt(G);i=I}a.chmod(M,g|146);var J=a.open(M,577);a.write(J,i,0,i.length,0,h),a.close(J),a.chmod(M,g)}},createDevice(e,r,i,s){var l=re.join2(typeof e=="string"?e:a.getPath(e),r),h=Ir(!!i,!!s);a.createDevice.major??=64;var d=a.makedev(a.createDevice.major++,0);return a.registerDevice(d,{open(g){g.seekable=!1},close(g){s?.buffer?.length&&s(10)},read(g,M,I,G,ne){for(var J=0,U=0;U<G;U++){var N;try{N=i()}catch{throw new a.ErrnoError(29)}if(N===void 0&&J===0)throw new a.ErrnoError(6);if(N==null)break;J++,M[I+U]=N}return J&&(g.node.atime=Date.now()),J},write(g,M,I,G,ne){for(var J=0;J<G;J++)try{s(M[I+J])}catch{throw new a.ErrnoError(29)}return G&&(g.node.mtime=g.node.ctime=Date.now()),J}}),a.mkdev(l,h,d)},forceLoadFile(e){if(e.isDevice||e.isFolder||e.link||e.contents)return!0;if(globalThis.XMLHttpRequest)ee("Lazy loading should have been performed (contents set) in createLazyFile, but it was not. Lazy loading only works in web workers. Use --embed-file or --preload-file in emcc on the main thread.");else try{e.contents=D(e.url)}catch{throw new a.ErrnoError(29)}},createLazyFile(e,r,i,s,l){class h{lengthKnown=!1;chunks=[];get(U){if(!(U>this.length-1||U<0)){var N=U%this.chunkSize,ae=U/this.chunkSize|0;return this.getter(ae)[N]}}setDataGetter(U){this.getter=U}cacheLength(){var U=new XMLHttpRequest;U.open("HEAD",i,!1),U.send(null),U.status>=200&&U.status<300||U.status===304||ee("Couldn't load "+i+". Status: "+U.status);var N=Number(U.getResponseHeader("Content-length")),ae,Te=(ae=U.getResponseHeader("Accept-Ranges"))&&ae==="bytes",_e=(ae=U.getResponseHeader("Content-Encoding"))&&ae==="gzip",ke=1024*1024;Te||(ke=N);var be=(Ae,Xe)=>{Ae>Xe&&ee("invalid range ("+Ae+", "+Xe+") or no bytes requested!"),Xe>N-1&&ee("only "+N+" bytes available! programmer error!");var fe=new XMLHttpRequest;return fe.open("GET",i,!1),N!==ke&&fe.setRequestHeader("Range","bytes="+Ae+"-"+Xe),fe.responseType="arraybuffer",fe.overrideMimeType&&fe.overrideMimeType("text/plain; charset=x-user-defined"),fe.send(null),fe.status>=200&&fe.status<300||fe.status===304||ee("Couldn't load "+i+". Status: "+fe.status),fe.response!==void 0?new Uint8Array(fe.response||[]):Ur(fe.responseText||"",!0)},sr=this;sr.setDataGetter(Ae=>{var Xe=Ae*ke,fe=(Ae+1)*ke-1;return fe=Math.min(fe,N-1),typeof sr.chunks[Ae]>"u"&&(sr.chunks[Ae]=be(Xe,fe)),typeof sr.chunks[Ae]>"u"&&ee("doXHR failed!"),sr.chunks[Ae]}),(_e||!N)&&(ke=N=1,N=this.getter(0).length,ke=N,j("LazyFiles on gzip forces download of the whole file when length is accessed")),this._length=N,this._chunkSize=ke,this.lengthKnown=!0}get length(){return this.lengthKnown||this.cacheLength(),this._length}get chunkSize(){return this.lengthKnown||this.cacheLength(),this._chunkSize}}if(globalThis.XMLHttpRequest){f||ee("Cannot do synchronous binary XHRs outside webworkers in modern browsers. Use --embed-file or --preload-file in emcc");var d=new h,g={isDevice:!1,contents:d}}else var g={isDevice:!1,url:i};var M=a.createFile(e,r,g,s,l);g.contents?M.contents=g.contents:g.url&&(M.contents=null,M.url=g.url),Object.defineProperties(M,{usedBytes:{get:function(){return this.contents.length}}});var I={},G=Object.keys(M.stream_ops);G.forEach(J=>{var U=M.stream_ops[J];I[J]=(...N)=>(a.forceLoadFile(M),U(...N))});function ne(J,U,N,ae,Te){var _e=J.node.contents;if(Te>=_e.length)return 0;var ke=Math.min(_e.length-Te,ae);if(_e.slice)for(var be=0;be<ke;be++)U[N+be]=_e[Te+be];else for(var be=0;be<ke;be++)U[N+be]=_e.get(Te+be);return ke}return I.read=(J,U,N,ae,Te)=>(a.forceLoadFile(M),ne(J,U,N,ae,Te)),I.mmap=(J,U,N,ae,Te)=>{a.forceLoadFile(M);var _e=kt(U);if(!_e)throw new a.ErrnoError(48);return ne(J,m,_e,U,N),{ptr:_e,allocated:!0}},M.stream_ops=I,M}},Br=(e,r,i)=>e?Ve(v,e,r,i):"",de={DEFAULT_POLLMASK:5,calculateAt(e,r,i){if(re.isAbs(r))return r;var s;if(e===-100)s=a.cwd();else{var l=de.getStreamFromFD(e);s=l.path}if(r.length==0){if(!i)throw new a.ErrnoError(44);return s}return s+"/"+r},writeStat(e,r){_[e>>2]=r.dev,_[e+4>>2]=r.mode,_[e+8>>2]=r.nlink,_[e+12>>2]=r.uid,_[e+16>>2]=r.gid,_[e+20>>2]=r.rdev,C[e+24>>3]=BigInt(r.size),w[e+32>>2]=4096,w[e+36>>2]=r.blocks;var i=r.atime.getTime(),s=r.mtime.getTime(),l=r.ctime.getTime();return C[e+40>>3]=BigInt(Math.floor(i/1e3)),_[e+48>>2]=i%1e3*1e3*1e3,C[e+56>>3]=BigInt(Math.floor(s/1e3)),_[e+64>>2]=s%1e3*1e3*1e3,C[e+72>>3]=BigInt(Math.floor(l/1e3)),_[e+80>>2]=l%1e3*1e3*1e3,C[e+88>>3]=BigInt(r.ino),0},writeStatFs(e,r){_[e+4>>2]=r.bsize,_[e+60>>2]=r.bsize,C[e+8>>3]=BigInt(r.blocks),C[e+16>>3]=BigInt(r.bfree),C[e+24>>3]=BigInt(r.bavail),C[e+32>>3]=BigInt(r.files),C[e+40>>3]=BigInt(r.ffree),_[e+48>>2]=r.fsid,_[e+64>>2]=r.flags,_[e+56>>2]=r.namelen},doMsync(e,r,i,s,l){if(!a.isFile(r.node.mode))throw new a.ErrnoError(43);if(s&2)return 0;var h=v.slice(e,e+i);a.msync(r,h,l,i,s)},getStreamFromFD(e){var r=a.getStreamChecked(e);return r},varargs:void 0,getStr(e){var r=Br(e);return r}};function On(e,r,i){de.varargs=i;try{var s=de.getStreamFromFD(e);switch(r){case 0:{var l=vr();if(l<0)return-28;for(;a.streams[l];)l++;var h;return h=a.dupStream(s,l),h.fd}case 1:case 2:return 0;case 3:return s.flags;case 4:{var l=vr();return s.flags|=l,0}case 12:{var l=Ke(),d=0;return A[l+d>>1]=2,0}case 13:case 14:return 0}return-28}catch(g){if(typeof a>"u"||g.name!=="ErrnoError")throw g;return-g.errno}}function Hn(e,r,i){de.varargs=i;try{var s=de.getStreamFromFD(e);switch(r){case 21509:return s.tty?0:-59;case 21505:{if(!s.tty)return-59;if(s.tty.ops.ioctl_tcgets){var l=s.tty.ops.ioctl_tcgets(s),h=Ke();w[h>>2]=l.c_iflag||0,w[h+4>>2]=l.c_oflag||0,w[h+8>>2]=l.c_cflag||0,w[h+12>>2]=l.c_lflag||0;for(var d=0;d<32;d++)m[h+d+17]=l.c_cc[d]||0;return 0}return 0}case 21510:case 21511:case 21512:return s.tty?0:-59;case 21506:case 21507:case 21508:{if(!s.tty)return-59;if(s.tty.ops.ioctl_tcsets){for(var h=Ke(),g=w[h>>2],M=w[h+4>>2],I=w[h+8>>2],G=w[h+12>>2],ne=[],d=0;d<32;d++)ne.push(m[h+d+17]);return s.tty.ops.ioctl_tcsets(s.tty,r,{c_iflag:g,c_oflag:M,c_cflag:I,c_lflag:G,c_cc:ne})}return 0}case 21519:{if(!s.tty)return-59;var h=Ke();return w[h>>2]=0,0}case 21520:return s.tty?-28:-59;case 21537:case 21531:{var h=Ke();return a.ioctl(s,r,h)}case 21523:{if(!s.tty)return-59;if(s.tty.ops.ioctl_tiocgwinsz){var J=s.tty.ops.ioctl_tiocgwinsz(s.tty),h=Ke();A[h>>1]=J[0],A[h+2>>1]=J[1]}return 0}case 21524:return s.tty?0:-59;case 21515:return s.tty?0:-59;default:return-28}}catch(U){if(typeof a>"u"||U.name!=="ErrnoError")throw U;return-U.errno}}function Wn(e,r,i,s){de.varargs=s;try{r=de.getStr(r),r=de.calculateAt(e,r);var l=s?vr():0;return a.open(r,i,l).fd}catch(h){if(typeof a>"u"||h.name!=="ErrnoError")throw h;return-h.errno}}var qn=()=>{throw 1/0},Kn=()=>268435456,Gn=(e,r)=>Math.ceil(e/r)*r,Vn=e=>{var r=pr.buffer.byteLength,i=(e-r+65535)/65536|0;try{return pr.grow(i),K(),1}catch{}},$n=e=>{var r=v.length;e>>>=0;var i=Kn();if(e>i)return!1;for(var s=1;s<=4;s*=2){var l=r*(1+.2/s);l=Math.min(l,e+100663296);var h=Math.min(i,Gn(Math.max(e,l),65536)),d=Vn(h);if(d)return!0}return!1};function Zn(e){try{var r=de.getStreamFromFD(e);return a.close(r),0}catch(i){if(typeof a>"u"||i.name!=="ErrnoError")throw i;return i.errno}}var Xn=(e,r,i,s)=>{for(var l=0,h=0;h<i;h++){var d=_[r>>2],g=_[r+4>>2];r+=8;var M=a.read(e,m,d,g,s);if(M<0)return-1;if(l+=M,M<g)break;typeof s<"u"&&(s+=M)}return l};function Yn(e,r,i,s){try{var l=de.getStreamFromFD(e),h=Xn(l,r,i);return _[s>>2]=h,0}catch(d){if(typeof a>"u"||d.name!=="ErrnoError")throw d;return d.errno}}var Jn=9007199254740992,Qn=-9007199254740992,ei=e=>e<Qn||e>Jn?NaN:Number(e);function ri(e,r,i,s){r=ei(r);try{if(isNaN(r))return 61;var l=de.getStreamFromFD(e);return a.llseek(l,r,i),C[s>>3]=BigInt(l.position),l.getdents&&r===0&&i===0&&(l.getdents=null),0}catch(h){if(typeof a>"u"||h.name!=="ErrnoError")throw h;return h.errno}}var ti=(e,r,i,s)=>{for(var l=0,h=0;h<i;h++){var d=_[r>>2],g=_[r+4>>2];r+=8;var M=a.write(e,m,d,g,s);if(M<0)return-1;if(l+=M,M<g)break;typeof s<"u"&&(s+=M)}return l};function ni(e,r,i,s){try{var l=de.getStreamFromFD(e),h=ti(l,r,i);return _[s>>2]=h,0}catch(d){if(typeof a>"u"||d.name!=="ErrnoError")throw d;return d.errno}}var Nr=[],$e=e=>{var r=Nr[e];return r||(Nr[e]=r=Ze.get(e)),r},At=e=>{var r=n["_"+e];return r},ii=(e,r)=>{m.set(e,r)},St=(e,r,i)=>_t(e,v,r,i),zt=e=>Dt(e),oi=e=>{var r=Rr(e)+1,i=zt(r);return St(e,i,r),i},Tt=(e,r,i,s,l)=>{var h={string:N=>{var ae=0;return N!=null&&N!==0&&(ae=oi(N)),ae},array:N=>{var ae=zt(N.length);return ii(N,ae),ae}};function d(N){return r==="string"?Br(N):r==="boolean"?!!N:N}var g=At(e),M=[],I=0;if(s)for(var G=0;G<s.length;G++){var ne=h[i[G]];ne?(I===0&&(I=nr()),M[G]=ne(s[G])):M[G]=s[G]}var J=g(...M);function U(N){return I!==0&&tr(I),d(N)}return J=U(J),J},ai=(e,r,i,s)=>{var l=!i||i.every(d=>d==="number"||d==="boolean"),h=r!=="string";return h&&l&&!s?At(e):(...d)=>Tt(e,r,i,d,s)},si=(e,r)=>{if(Le)for(var i=e;i<e+r;i++){var s=$e(i);s&&Le.set(s,i)}},Le,li=e=>(Le||(Le=new WeakMap,si(0,Ze.length)),Le.get(e)||0),Lr=[],fi=()=>Lr.length?Lr.pop():Ze.grow(1),jr=(e,r)=>{Ze.set(e,r),Nr[e]=Ze.get(e)},Mt=e=>{let r=e.length;return[r%128|128,r>>7,...e]},ci={i:127,p:127,j:126,f:125,d:124,e:111},Ft=e=>Mt(Array.from(e,r=>{var i=ci[r];return i})),hi=(e,r)=>{var i=Uint8Array.of(0,97,115,109,1,0,0,0,1,...Mt([1,96,...Ft(r.slice(1)),...Ft(r[0]==="v"?"":r[0])]),2,7,1,1,101,1,102,0,0,7,5,1,1,102,0,0),s=new WebAssembly.Module(i),l=new WebAssembly.Instance(s,{e:{f:e}}),h=l.exports.f;return h},ui=(e,r)=>{var i=li(e);if(i)return i;var s=fi();try{jr(s,e)}catch(h){if(!(h instanceof TypeError))throw h;var l=hi(e,r);jr(s,l)}return Le.set(e,s),s},di=e=>{Le.delete($e(e)),jr(e,null),Lr.push(e)};if(a.createPreloadedFile=jn,a.preloadFile=Et,a.staticInit(),n.noExitRuntime&&(Mn=n.noExitRuntime),n.preloadPlugins&&(bt=n.preloadPlugins),n.print&&(j=n.print),n.printErr&&(X=n.printErr),n.wasmBinary&&(V=n.wasmBinary),n.arguments&&(F=n.arguments),n.thisProgram&&(x=n.thisProgram),n.preInit)for(typeof n.preInit=="function"&&(n.preInit=[n.preInit]);n.preInit.length>0;)n.preInit.shift()();n.ccall=Tt,n.cwrap=ai,n.addFunction=ui,n.removeFunction=di,n.setValue=Fn,n.getValue=Tn,n.UTF8ToString=Br,n.stringToUTF8=St,n.lengthBytesUTF8=Rr,n.FS=a;var vi,pi,mi,gi,yi,wi,_i,ki,bi,Ei,Ai,Si,zi,Ti,Mi,Fi,Pi,Di,Ci,xi,Ri,Ui,Ii,Bi,Ni,Li,ji,Oi,Hi,Wi,qi,Ki,Gi,Vi,$i,Zi,Xi,Yi,Ji,Qi,eo,ro,to,no,io,oo,ao,so,lo,fo,co,ho,uo,vo,po,or,Pt,Dt,Ct,mo,go,pr,Ze;function yo(e){vi=n._retro_api_version=e.p,pi=n._retro_set_environment=e.q,mi=n._retro_set_video_refresh=e.r,gi=n._retro_set_audio_sample=e.s,yi=n._retro_set_audio_sample_batch=e.t,wi=n._retro_set_input_poll=e.u,_i=n._retro_set_input_state=e.v,ki=n._retro_get_system_info=e.w,bi=n._retro_get_system_av_info=e.x,Ei=n._retro_set_controller_port_device=e.y,Ai=n._retro_serialize_size=e.z,Si=n._retro_serialize=e.A,zi=n._retro_unserialize=e.B,Ti=n._retro_cheat_reset=e.C,Mi=n._retro_cheat_set=e.D,Fi=n._retro_load_game=e.E,Pi=n._retro_unload_game=e.F,Di=n._retro_get_region=e.G,Ci=n._romdev_setreg=e.H,xi=n._romdev_getreg=e.I,Ri=n._romdev_vramwatch_set=e.J,Ui=n._romdev_vramwatch_get=e.K,Ii=n._romdev_run_pure=e.L,Bi=n._romdev_dmawatch_set=e.M,Ni=n._romdev_dmawatch_get=e.N,Li=n._retro_get_memory_data=e.O,ji=n._retro_get_memory_size=e.P,Oi=n._retro_init=e.Q,Hi=n._retro_deinit=e.R,Wi=n._retro_reset=e.S,qi=n._retro_run=e.T,Ki=n._romdev_watchpoint_set=e.U,Gi=n._romdev_watchpoint_set_cond=e.V,Vi=n._romdev_watchpoint_get=e.W,$i=n._romdev_readwatch_set=e.X,Zi=n._romdev_readwatch_get=e.Y,Xi=n._romdev_cheat_set=e.Z,Yi=n._romdev_cheat_get=e._,Ji=n._romdev_cheat_read=e.$,Qi=n._romdev_range_set=e.aa,eo=n._romdev_range_get=e.ba,ro=n._romdev_pcbreak_set=e.ca,to=n._romdev_pcbreak_get=e.da,no=n._romdev_watchdog_set=e.ea,io=n._romdev_cov_set=e.fa,oo=n._romdev_covbits_set=e.ga,ao=n._romdev_covbits_get=e.ha,so=n._romdev_cov_get=e.ia,lo=n._romdev_regsnap_get=e.ja,fo=n._romdev_irqblock_set=e.ka,co=n._romdev_trace_set=e.la,ho=n._romdev_trace_info=e.ma,uo=n._romdev_trace_regs=e.na,vo=n._malloc=e.oa,po=n._free=e.pa,or=e.qa,Pt=e.ra,Dt=e.sa,Ct=e.ta,mo=pr=e.n,go=Ze=e.ua}var wo={f:On,h:Hn,i:Wn,g:qn,l:$n,b:Zn,e:Yn,m:ri,c:ni,k:bo,j:Eo,d:_o,a:ko};function _o(e){var r=nr();try{$e(e)()}catch(i){if(tr(r),i!==i+0)throw i;or(1,0)}}function ko(e,r,i){var s=nr();try{$e(e)(r,i)}catch(l){if(tr(s),l!==l+0)throw l;or(1,0)}}function bo(e,r){var i=nr();try{return $e(e)(r)}catch(s){if(tr(i),s!==s+0)throw s;or(1,0)}}function Eo(e,r,i,s){var l=nr();try{return $e(e)(r,i,s)}catch(h){if(tr(l),h!==h+0)throw h;or(1,0)}}function Or(){if(Ne>0){ir=Or;return}if($(),Ne>0){ir=Or;return}function e(){n.calledRun=!0,!q&&(ue(),W?.(n),n.onRuntimeInitialized?.(),oe())}n.setStatus?(n.setStatus("Running..."),setTimeout(()=>{setTimeout(()=>n.setStatus(""),1),e()},1)):e()}var ar;return ar=await He(),Or(),R?t=n:t=new Promise((e,r)=>{W=e,p=r}),t}var gn=la;var ft={B:1,A:2,Start:8,Up:16,Down:32,Left:64,Right:128,C:256};async function yn(o,t,n,c){let f=await gn({wasmBinary:t,print:()=>{},printErr:()=>{}}),u=[0,0],S=0,F,x,O=!0,E=!0;function k(){let w=new Uint32Array(65536),_=S===2;for(let T=0;T<65536;T++){let P=T>>(_?11:10)&31,C=T>>5&(_?63:31),b=T&31,R=P<<3|P>>2,K=_?C<<2|C>>4:C<<3|C>>2,$=b<<3|b>>2;w[T]=4278190080|$<<16|K<<8|R}x=w}function z(w,_){switch(w){case 3:return f.HEAPU8[_]=1,1;case 10:{let T=f.HEAPU32[_>>>2];return T!==0&&T!==2?0:(S=T,x=null,1)}case 15:return f.HEAPU32[(_>>>2)+1]=0,0;case 17:return f.HEAPU8[_]=0,1;case 37:return 1;case 65587:return 1;default:return 0}}function Z(w,_,T,P){if(!O||!w||!_||!T)return;x||k(),(!F||F.length!==_*T)&&(F=new Uint32Array(_*T));let C=f.HEAPU16,b=0;for(let R=0;R<T;R++){let K=w+R*P>>>1;for(let $=0;$<_;$++)F[b++]=x[C[K+$]]}n(F,_,T)}function D(w,_){let T=w>>1;return E&&_&&c(f.HEAP16.subarray(T,T+_*2)),_}function H(w,_,T,P){return _!==1||w>1?0:P===256?u[w]:u[w]>>>P&1}let j=(w,_,T)=>f["_retro_set_"+w](f.addFunction(_,T));j("environment",z,"iii"),j("video_refresh",Z,"viiii"),j("audio_sample_batch",D,"iii"),j("audio_sample",(w,_)=>{E&&c(Int16Array.of(w,_))},"vii"),j("input_poll",()=>{},"v"),j("input_state",H,"iiiii"),f._retro_init();let X="/session.md";f.FS.writeFile(X,o);let V=f._malloc(64);if(f.HEAPU8.fill(0,V,V+64),f.stringToUTF8(X,V+16,48),f.HEAPU32[V>>>2]=V+16,!f._retro_load_game(V))throw Error("The Genesis could not read the game file.");for(let w=0;w<2;w++)f._retro_set_controller_port_device(w,257);let q=f._malloc(40);f._retro_get_system_av_info(q);let Y=new DataView(f.HEAPU8.buffer,q,40),W=Y.getFloat64(24,!0),p=Y.getFloat64(32,!0);f._free(q);let m=f._retro_serialize_size(),v=f._malloc(m),A=f._retro_get_memory_data(2),y=f._retro_get_memory_size(2);if(!A||y!==65536||!m||!v)throw Error("Genesis initialization failed.");return{fps:W,rate:p,size:m,frame(w,_,T=!0,P=!0){O=T,E=P,u[0]=w,u[1]=_,f._retro_run()},digest(){let w=f.HEAPU32,_=2166136261;for(let T=A>>>2,P=T+y/4;T<P;T++)_=Math.imul(_^w[T],16777619);return _>>>0},save(w=new Uint8Array(m)){if(w.length!==m)throw Error("Wrong state buffer.");if(f.HEAPU8.fill(0,v,v+m),!f._retro_serialize(v,m))throw Error("Could not save this frame.");return w.set(f.HEAPU8.subarray(v,v+m)),w},restore(w){if(w.length!==m)throw Error("This save is from a different version.");if(f.HEAPU8.set(w,v),!f._retro_unserialize(v,m))throw Error("The save could not be loaded.")}}}var ct=o=>o%60===29,Sr=class{constructor(t,{port:n,epoch:c,send:f,fault:u,verified:S}){Object.assign(this,{emu:t,port:n,epoch:c,send:f,fault:u,verified:S}),this.head=0,this.received=0,this.confirmed=0,this.dirty=1/0,this.last=0,this.ahead=new Map,this.history=Array.from({length:14},()=>({state:new Uint8Array(t.size)})),this.mine=new Map,this.theirs=new Map,this.corrections=0,this.replayed=0,this.failed=!1}fail(t){this.failed||(this.failed=!0,this.fault(t))}at(t){return this.history[t%this.history.length]}receive(t){if(this.failed||t.e!==this.epoch)return;let n=t.i;if(!(!Number.isSafeInteger(n)||n<0)){if(t.type==="check"){if(!ct(n)||!Number.isInteger(t.hash)||Math.abs(n-this.head)>180)return;this.theirs.set(n,t.hash),this.compare(n);return}if(!(t.type!=="frame"||n<this.received)){if(n!==this.received||n>this.head+12+2||!Number.isInteger(t.b)||(t.b&507)!==t.b){this.fail("The controller timeline was interrupted.");return}if(n<this.head){let c=this.at(n);if(c.f!==n){this.fail("A frame expired.");return}c.remote!==t.b&&(this.dirty=Math.min(this.dirty,n)),c.remote=t.b}else this.ahead.set(n,t.b);this.last=t.b,this.received++}}}compare(t){if(!(!this.mine.has(t)||!this.theirs.has(t))){if(this.mine.get(t)!==this.theirs.get(t)){this.fail("The games need to be synchronized.");return}this.mine.delete(t),this.theirs.delete(t),this.verified?.(t,this.corrections)}}simulate(t,n,c){let f=this.port===0?t.local:t.remote,u=this.port===0?t.remote:t.local;this.emu.frame(f,u,n,c),ct(t.f)&&(t.hash=this.emu.digest())}settle(){if(this.failed)return!1;if(this.dirty<this.head){let t=this.dirty;this.dirty=1/0,this.emu.restore(this.at(t).state),this.corrections++;for(let n=t;n<this.head;n++){let c=this.at(n);n!==t&&this.emu.save(c.state),n>=this.received&&(c.remote=this.last),this.simulate(c,!1,!1),this.replayed++}}for(;this.confirmed<Math.min(this.head,this.received);){let t=this.confirmed++;if(!ct(t))continue;let n=this.at(t).hash;if(this.mine.set(t,n),this.send({type:"check",i:t,e:this.epoch,hash:n}),this.compare(t),this.mine.size>4&&this.fail("The other game stopped confirming frames."),this.failed)return!1}return!0}step(t,n=!0){if(!this.settle()||this.head-this.received>=12)return!1;let c=this.head,f=this.at(c);return f.f=c,f.remote=this.ahead.get(c)??this.last,this.ahead.delete(c),f.local=t&507,this.send({type:"frame",e:this.epoch,i:c,b:f.local}),this.emu.save(f.state),this.simulate(f,n,n),this.head++,!0}freeze(){if(this.failed||this.settle(),!this.confirmed)return null;let t=this.at(this.confirmed-1);return t.f!==this.confirmed-1?null:{state:t.state.slice(),p1:this.port?t.remote:t.local,p2:this.port?t.local:t.remote}}};function zr(o,t){let n=Uint8Array.from(atob(o),c=>c.charCodeAt(0));if(t&&(n.length<18||new DataView(n.buffer).getUint32(n.length-4,!0)!==t))throw Error("Unexpected checkpoint size.");return fn(n,t?{out:new Uint8Array(t)}:void 0)}function wn(o){let t=ln(o),n="";for(let c=0;c<t.length;c+=8192)n+=String.fromCharCode(...t.subarray(c,c+8192));return btoa(n)}var _n="second-pad/1/us-95086";function fa(o=!1){try{let t=JSON.parse(localStorage.getItem(_n+(o?"/solo":"")));if(t?.bytes&&t?.when)return t}catch{}return null}async function kn(o,{ctx:t,output:n},c,f=!1,u=null){let S=o.getContext("2d",{alpha:!1}),F=document.createElement("canvas"),x=F.getContext("2d",{alpha:!1}),O=null,E=!1,k=!1,z=null,Z=0,D=null,H=0;function j(){S.imageSmoothingEnabled=!1,S.drawImage(F,0,0,o.width,o.height)}function X(b,R,K){(!O||F.width!==R||F.height!==K||b.buffer!==O.data.buffer)&&(F.width=R,F.height=K,O=new ImageData(new Uint8ClampedArray(b.buffer),R,K)),x.putImageData(O,0,0),j()}let V=null,q=0;function Y(b){if(!E)return;let R=b.length/2,K=t.createBuffer(2,R,W.rate),$=K.getChannelData(0),ue=K.getChannelData(1);for(let ee=0;ee<R;ee++)$[ee]=b[ee*2]/32768,ue[ee]=b[ee*2+1]/32768;let oe=t.createBufferSource();oe.buffer=K,oe.connect(n),V&&oe.connect(V),(q<t.currentTime+.002||q>t.currentTime+.14)&&(q=t.currentTime+.018),oe.start(q),q+=K.duration}let W=await yn(u?.rom??zr(document.getElementById("cartridge").textContent),u?.wasm??zr(document.getElementById("engine").textContent),X,Y),p=[0,0],m=[0,0],v=c==="duo"?1120:c==="title"?552:4;for(let b=0;b<v;b++){let K=b>=100&&b<=805&&b%100<6?ft.Start:0,$=b>=840&&b<846?ft.Start:0;b===v-1&&(D={state:W.save(),p1:K,p2:$}),W.frame(K,$,b===v-1,!1),b%180===179&&await new Promise(ue=>setTimeout(ue,0))}if(c==="saved"){let b=fa(f);if(!b)throw Error("No save here. Try this file in the browser where you saved.");D={state:zr(b.bytes,W.size),p1:b.p1??0,p2:b.p2??0},A(D)}function A(b){W.restore(b.state),W.frame(b.p1,b.p2,!0,!1),D=b}let y=null,w=0,_=()=>{if(!k){if(E&&performance.now()>=Z){Z&&(q=t.currentTime+.018,Z=0);try{if(z&&z.received-z.head>2&&T(!1),t.state==="running")for(let b=0;b<4&&q<t.currentTime+.032&&T();b++);else performance.now()-w>1e3/W.fps&&(w=performance.now(),T())}catch(b){if(!z)throw b;z.fail("The emulator could not replay a frame.")}}requestAnimationFrame(_)}};function T(b=!0){if(z){let R=z.port;if(!z.step(p[R]|m[R],b))return H||(H=performance.now()),performance.now()-H>3e3&&z.fail("The connection stalled."),!1;H=0}else D=null,W.frame(p[0]|m[0],p[1]|m[1]);return m.fill(0),!0}function P(){y?.getTracks().forEach(b=>b.stop()),y=null,V=null}let C=setInterval(()=>{!E&&y&&j()},200);return requestAnimationFrame(_),{broadcast(){return y||(V=t.createMediaStreamDestination(),y=o.captureStream(60),y.getVideoTracks()[0].contentHint="motion",y.addTrack(V.stream.getAudioTracks()[0])),y},stopBroadcast:P,get running(){return E},set(b,R){E&&(m[b]|=R&~p[b]),p[b]=R},run(b,R=null,K=0){if(!b&&z){let $=z;z=null;let ue=$.freeze();(ue||D)&&A(ue||D)}E=b,H=0,b&&(R&&P(),z=R?new Sr(W,R):null,Z=performance.now()+K,t.resume().catch(()=>{})),q=t.currentTime+.018,m.fill(0),b||p.fill(0)},receive(b){z?.receive(b)},checkpoint(){if(E)throw Error("Pause before making a checkpoint.");return D||(D={state:W.save(),p1:0,p2:0}),A(D),{p1:D.p1,p2:D.p2,bytes:wn(D.state),hash:W.digest()}},install({p1:b,p2:R,bytes:K,hash:$}){if(E)throw Error("Pause before loading a checkpoint.");if(A({p1:b,p2:R,state:zr(K,W.size)}),W.digest()!==$)throw Error("Game checkpoint did not match.")},save(){let b=z?.freeze()||D,R={when:Date.now(),bytes:wn(b?.state??W.save()),p1:b?.p1??0,p2:b?.p2??0};return localStorage.setItem(_n+(f?"/solo":""),JSON.stringify(R)),R},dispose(){k=!0,z=null,E=!1,clearInterval(C),P()}}}var ht=1e4,ha=15e5,bn=o=>Number.isInteger(o)&&(o&507)===o,Tr=class{constructor(t,n,{status:c,verified:f,report:u}){Object.assign(this,{player:t,room:n,status:c,verified:f,report:u}),this.host=n.host,this.epoch=0,this.recoveries=[],this.waiting=!0,this.status("sync"),this.arm()}arm(){clearTimeout(this.timer),this.timer=setTimeout(()=>this.fallback("The game couldn\u2019t synchronize."),15e3)}fallback(t){this.closed||(this.report(t+" Switching to streaming."),this.room.fallback())}synchronize(t="paused",n=!1){if(!(!this.host||this.closed)){this.waiting=!0,this.status("sync"),this.epoch++,this.auto=n,this.pending=t,this.arm();try{this.player.run(!1);let{bytes:c,...f}=this.player.checkpoint();this.room.send({type:"sync",e:this.epoch,status:t,length:c.length,...f});for(let u=0;u<c.length;u+=ht)this.room.send({type:"part",e:this.epoch,pos:u,s:c.slice(u,u+ht)})}catch{this.fallback("Couldn\u2019t prepare the saved game.")}}}go(){if(this.closed||this.waiting||this.player.running)return;this.host&&this.room.send({type:"go",e:this.epoch});let t=this.epoch;this.player.run(!0,{port:this.host?0:1,epoch:t,send:n=>{!this.closed&&t===this.epoch&&this.room.send(n)},fault:n=>queueMicrotask(()=>{!this.closed&&this.epoch===t&&this.player.running&&this.recover(n)}),verified:this.verified},this.host?Math.min(120,(this.room.ping||0)/2):0),this.status("playing")}recover(t){if(this.waiting||this.closed)return;if(!this.host){this.waiting=!0,this.status("sync"),this.arm(),this.room.send({type:"repair",e:this.epoch});return}let n=performance.now();if(this.recoveries=this.recoveries.filter(c=>n-c<3e4),this.recoveries.length>=2){this.fallback("The game lost sync repeatedly.");return}this.recoveries.push(n),this.report(t+" Restoring the host\u2019s game."),this.synchronize("paused",!0)}receive(t){if(!this.closed){if(!this.host&&t.type==="sync"){if(!Number.isSafeInteger(t.e)||t.e<=this.epoch||!bn(t.p1)||!bn(t.p2)||!Number.isInteger(t.length)||t.length<=0||t.length>ha||!["ready","paused"].includes(t.status)){this.fallback("Invalid checkpoint.");return}this.epoch=t.e,this.waiting=!0,this.arm(),this.player.run(!1),this.status("sync"),this.incoming={...t,bytes:""};return}if(t.e===this.epoch){if(this.host){if(t.type==="synced"&&this.waiting){this.waiting=!1,clearTimeout(this.timer),this.auto&&!document.hidden?this.go():this.status(this.pending);return}if(t.type==="repair"&&this.player.running){this.recover("The games drifted apart.");return}if(t.type==="pause"&&this.player.running){this.synchronize();return}}else{if(t.type==="part"&&this.incoming){let n=this.incoming;if(t.pos!==n.bytes.length||typeof t.s!="string"||t.s.length>ht||t.pos+t.s.length>n.length){this.fallback("A checkpoint was interrupted.");return}if(n.bytes+=t.s,n.bytes.length===n.length){this.incoming=null;try{this.player.install(n)}catch{this.fallback("This checkpoint couldn\u2019t be restored.");return}this.waiting=!1,clearTimeout(this.timer),this.status(n.status),this.room.send({type:"synced",e:this.epoch})}return}if(t.type==="go"){this.go();return}}!this.waiting&&this.player.running&&(t.type==="frame"||t.type==="check")&&this.player.receive(t)}}}close(){this.closed=!0,this.incoming=null,clearTimeout(this.timer),this.player.run(!1)}};var me=L("input"),Mr=L("video"),pe,mt=0,dt,Pr,er,Ie,Pe,En="",Qe=0;function An(o){let t=o.includes("#")?o.slice(o.lastIndexOf("#")+1):o;return It(wr(t).slice(0,8))}function Sn(){me.value=An(location.hash),ye("greeting",me.value.length===9?"Your invite filled in the room code.":"Enter the room code from Player 1.")}Sn();window.addEventListener("hashchange",()=>{pe||Sn()});me.oninput=()=>{me.value=An(me.value),lr("")};function vt(){return/^[A-HJ-NP-Z2-9]{8}$/.test(wr(me.value))?!0:(lr("Enter the eight characters from Player 1\u2019s room."),me.focus(),!1)}function Fr(o,t=""){me.disabled=L("join").disabled=L("streamJoin").disabled=L("change").disabled=o,ie("cancel",o),ie("hint",!o),o?ye("join",t):L("join").innerHTML=Pe?"Join with rollback <span>\u2192</span>":"Choose ZIP &amp; join <span>\u2192</span>",ie("where",!Pe),ie("picked",!!Pe),ie("change",!!Pe&&!o),Pe&&ye("picked","Ready \xB7 "+En)}function gt(){Ie?.close(),Ie=null,er?.dispose(),er=null,ie("game",!1)}function Dr(o){Qe++,clearInterval(dt),pe?.close(),pe=null,gt(),Mr.srcObject=null,ie("video",!1),Pr?.disconnect(),Pr=null,Xt(),lr(o),Fr(!1)}function pt(){pe?.phase==="ready"&&pe.kind==="stream"&&pe.send({type:"pad",value:mt})}function ua(o){mt=o,Ie?er.set(1,o):pt()}function ut(o){o==="sync"&&(fr("rollback"),Je("Syncing games","Loading Player 1\u2019s progress\u2026","Syncing")),o==="playing"&&Je("Playing together","You control Player 2. Hold Z and tap X or C to switch weapons or items."),o==="paused"&&Je("Game paused","Player 1 can resume when you\u2019re ready.","Paused"),o==="ready"&&Je("You\u2019re in","Player 1 can start the game now.","Waiting for Player 1")}function da(o){o==="switch"&&(gt(),fr(null),Je("Game paused","Connecting to Player 1\u2019s video\u2026","Switching to streaming")),ye("join",o==="stream"?"Starting video\u2026":"Connecting\u2026")}async function Cr(o,t){if(pe||me.disabled||!t&&!vt())return;let n=++Qe;lr("");let c=Zr();Fr(!0,t?"Checking your copy\u2026":"Finding room\u2026");try{if(t){Pe=null;let u=await pn(t);if(n!==Qe)return;Pe=u,En=t.name}if(!vt()){Fr(!1),me.focus();return}let f=wr(me.value);if(o){Fr(!0,"Starting Genesis\u2026");let u=await mn();if(n!==Qe)return;let S=await kn(L("game"),c,"guest",!1,{rom:Pe,wasm:u});if(n!==Qe){S.dispose();return}er=S}location.protocol==="https:"&&history.replaceState(null,"","#"+f),mt=0,pe=new yr({host:!1,code:f,rollback:o,onLatency:Gr,notice:da,onEnd:Dr,async onVideo(u){gt(),ie("video"),Mr.muted=!0,Mr.srcObject=u,u.getAudioTracks().length&&(Pr=c.ctx.createMediaStreamSource(u),Pr.connect(c.output)),await Mr.play()},onReady(u){fr(u),u==="rollback"?(ie("game"),Ie=new Tr(er,pe,{status:ut,verified:Ht,report:Kr})):(ut("ready"),clearInterval(dt),dt=setInterval(pt,200),pt()),Zt(ua)},onData(u){Ie?Ie.receive(u):u.type==="state"&&ut(u.status)}}),pe.open()}catch(f){n===Qe&&Dr(f.message||"Could not open the game. Try streaming.")}}L("joinForm").onsubmit=o=>{o.preventDefault(),vt()&&(Pe?Cr(!0):L("file").click())};L("file").onchange=()=>{let o=L("file").files[0];L("file").value="",o&&Cr(!0,o)};L("change").onclick=()=>L("file").click();L("streamJoin").onclick=()=>Cr(!1);L("switch").onclick=()=>pe?.fallback();L("cancel").onclick=()=>Dr();L("exit").onclick=()=>Dr();window.addEventListener("pagehide",()=>pe?.close());document.addEventListener("visibilitychange",()=>{document.hidden&&Ie&&er?.running&&pe.send({type:"pause",e:Ie.epoch})});window.addEventListener("dragover",o=>{o.preventDefault(),me.disabled||L("drop").classList.add("drag")});window.addEventListener("dragleave",o=>{o.relatedTarget||L("drop").classList.remove("drag")});window.addEventListener("drop",o=>{o.preventDefault(),L("drop").classList.remove("drag");let t=o.dataTransfer.files[0];t&&!me.disabled&&Cr(!0,t)});})();
 </script>
 </body>
 </html>
